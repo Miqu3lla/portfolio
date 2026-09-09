@@ -22,6 +22,12 @@ export default function Landing() {
                 <ParticleField />
             </div>
 
+            {/* Dims the cloud right behind the copy so the text stays readable */}
+            <div
+                className="absolute inset-0 pointer-events-none"
+                style={{ background: 'radial-gradient(ellipse 45% 38% at 50% 50%, rgba(5, 20, 36, 0.88), transparent 70%)' }}
+            />
+
             <div className="relative z-10 flex flex-col items-center gap-6 max-w-2xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed-dim/10 text-primary-fixed-dim text-sm rounded border border-primary-fixed-dim/20 font-mono">
                     <span className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-pulse box-glow-cyan" />
