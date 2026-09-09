@@ -19,12 +19,20 @@ const REPEL = 90 // px, furthest a particle is driven out while the cursor moves
 const ATTRACT = 34 // px, how far it creeps back in toward a resting cursor
 const PUSH_EASE_MIN = 0.04 // each particle gives and recovers at its own rate
 const PUSH_EASE_RANGE = 0.08
+// On top of that, every particle leans toward the cursor from any distance,
+// each closing its own fraction of the gap. Since the pull scales with distance
+// and the shove above doesn't, the shove always wins up close: they crowd
+// toward the cursor but can't land on it.
+const FOLLOW_MIN = 0.05
+const FOLLOW_RANGE = 0.17
+const FOLLOW_CAP = 120 // px, so far-off particles drift over rather than lunge
+const MAX_CLOSE = 0.8 // most of the gap a particle may ever close, so it never crosses
 // The shove flips on far less speed than the global spread needs, so ordinary
 // cursor movement drives particles off instead of only a fast flick.
 const MOTION_GAIN = 3
 
-const TICK = 2.2 // px, base length of each particle's mark
-const TICK_SPREAD = 1.8 // px, extra length at full pointer energy
+const TICK = 3.2 // px, base length of each particle's mark
+const TICK_SPREAD = 2.6 // px, extra length at full pointer energy
 
 // Idle motion: every particle eases between its own near and far radius on its
 // own clock, so they drift toward and away from the cursor independently
@@ -48,8 +56,8 @@ const IDLE_AFTER = 90 // ms without a pointermove before energy decays
 // canvas state change and one stroke instead of one per particle.
 const DEPTH_STEPS = 24
 const SIZE_TIERS = 5
-const MIN_SIZE = 0.5
-const MAX_SIZE = 1.9
+const MIN_SIZE = 0.9
+const MAX_SIZE = 3
 // Depth is normalized over this multiple of the base radius: just past the
 // furthest any particle's far radius reaches. Without the headroom the
 // outermost ones clamp onto the end steps and pick up a stroke width that
@@ -140,6 +148,7 @@ export default function ParticleField({ className = '' }) {
                     ox: 0,
                     oy: 0,
                     pushEase: PUSH_EASE_MIN + Math.random() * PUSH_EASE_RANGE,
+                    follow: FOLLOW_MIN + Math.random() * FOLLOW_RANGE,
                     // per-particle rotation offset, so the cloud shimmers rather
                     // than turning as one rigid body
                     drift: Math.random() * Math.PI * 2,
@@ -258,11 +267,18 @@ export default function ParticleField({ className = '' }) {
                     const cdx = cur.x - pointer.x
                     const cdy = cur.y - pointer.y
                     const cdist = Math.sqrt(cdx * cdx + cdy * cdy)
-                    if (cdist < INFLUENCE && cdist > 0.001) {
-                        const falloff = 1 - cdist / INFLUENCE
-                        const shove = (falloff * falloff * reaction) / cdist
-                        targetOx = cdx * shove
-                        targetOy = cdy * shove
+                    if (cdist > 0.001) {
+                        // leans toward the cursor from anywhere on the page...
+                        const pull = Math.min(cdist * p.follow, FOLLOW_CAP)
+                        // ...but the local field still holds it off up close
+                        const falloff = cdist < INFLUENCE ? 1 - cdist / INFLUENCE : 0
+                        const shove = falloff * falloff * reaction - pull
+                        // never let it close the whole gap: at rest the pull and
+                        // the inward shove together would otherwise carry the
+                        // nearest particles straight through the cursor
+                        const step = Math.max(shove, -cdist * MAX_CLOSE) / cdist
+                        targetOx = cdx * step
+                        targetOy = cdy * step
                     }
                 }
                 p.ox = lerp(p.ox, targetOx, p.pushEase)
