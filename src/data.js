@@ -1,16 +1,16 @@
 export const techStack = [
-    { title: 'React', description: 'frontend library' },
-    { title: 'JavaScript', description: 'programming language' },
-    { title: 'HTML', description: 'markup language' },
-    { title: 'CSS', description: 'styling' },
-    { title: 'Tailwind', description: 'css framework' },
-    { title: 'NodeJS', description: 'backend' },
-    { title: 'MongoDB', description: 'database' },
-    { title: 'VueJS', description: 'frontend framework' },
-    { title: 'ExpressJS', description: 'backend framework' },
-    { title: 'PostgreSQL', description: 'database' },
-    { title: 'Redis', description: 'caching' },
-    { title: 'Git', description: 'version control' }
+    { title: 'React', description: 'frontend library', category: 'Frontend' },
+    { title: 'JavaScript', description: 'programming language', category: 'Frontend' },
+    { title: 'HTML', description: 'markup language', category: 'Frontend' },
+    { title: 'CSS', description: 'styling', category: 'Frontend' },
+    { title: 'Tailwind', description: 'css framework', category: 'Frontend' },
+    { title: 'NodeJS', description: 'backend runtime', category: 'Backend' },
+    { title: 'MongoDB', description: 'document database', category: 'Database' },
+    { title: 'VueJS', description: 'frontend framework', category: 'Frontend' },
+    { title: 'ExpressJS', description: 'backend framework', category: 'Backend' },
+    { title: 'PostgreSQL', description: 'relational database', category: 'Database' },
+    { title: 'Redis', description: 'in-memory cache', category: 'Database' },
+    { title: 'Git', description: 'version control', category: 'Tools' }
 ];
 
 export const projects = [

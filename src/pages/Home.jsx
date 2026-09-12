@@ -14,6 +14,7 @@ import { techStack, projects, certifications } from '../data.js'
 export default function Home() {
 
 const [title, setTitle] = useState('Projects');
+const [techCategory, setTechCategory] = useState('All');
 const [viewMode, setViewMode] = useState(() => {
     const saved = localStorage.getItem('portfolio_projects_view');
     return (saved === 'grid' || saved === 'rotate') ? saved : 'rotate';
@@ -23,6 +24,7 @@ const handleViewChange = (mode) => {
     setViewMode(mode);
     localStorage.setItem('portfolio_projects_view', mode);
 };
+
 
 
     return (
@@ -73,19 +75,63 @@ const handleViewChange = (mode) => {
         {/* ===== TECH STACK SECTION ===== */}
         <section id='tech-stack' className='py-16 fade-in-up visible relative'>
             <AnimatedSection animation="fadeUp">
-                <div className='mb-12'>
+                <div className='mb-8 text-center'>
+                    <div className='inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed-dim/10 text-primary-fixed-dim text-xs rounded border border-primary-fixed-dim/20 mb-3 font-code-inline'>
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary-fixed-dim animate-pulse shadow-[0_0_6px_#00dbe9]" />
+                        <span>ARSENAL &bull; SKILL MATRIX</span>
+                    </div>
                     <h2 className='text-center text-3xl font-bold text-on-background'>Tech <span className='text-primary-fixed-dim'>Stack</span></h2>
                     <p className='text-center text-on-surface-variant mt-2 text-sm uppercase font-code-inline'>Technologies and tools I work with</p>
                 </div>
             </AnimatedSection>
 
+            {/* Category Filter Pills HUD */}
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+                {['All', 'Backend', 'Database', 'Frontend', 'Tools'].map((cat) => {
+                    const count = cat === 'All' ? techStack.length : techStack.filter(t => t.category === cat).length;
+                    const isActive = techCategory === cat;
+                    return (
+                        <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setTechCategory(cat)}
+                            className={`px-3.5 py-1.5 rounded text-xs font-code-inline transition-all cursor-pointer flex items-center gap-1.5 ${
+                                isActive
+                                    ? 'bg-surface-bright text-primary-fixed-dim border border-outline-variant/50 box-glow-cyan font-semibold shadow-[0_0_12px_rgba(0,219,233,0.15)]'
+                                    : 'bg-surface-container/80 text-on-surface-variant hover:text-on-surface hover:border-outline-variant/50 border border-outline-variant/30'
+                            }`}
+                        >
+                            <span>{cat}</span>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded ${isActive ? 'bg-primary-fixed-dim/20 text-primary-fixed-dim' : 'bg-surface-container-high text-on-surface-variant/70'}`}>
+                                {count}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+
             {/* Tech Stack Grid */}
-            <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 md:gap-6'>
-                {techStack.map((tech, index) => (
-                    <AnimatedSection key={tech.title} animation="fadeUp" delay={index * 60}>
-                        <StackCard title={tech.title} subtitle={tech.description} />
-                    </AnimatedSection>
-                ))}
+            <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4'>
+                {techStack
+                    .filter(tech => techCategory === 'All' || tech.category === techCategory)
+                    .map((tech, index) => (
+                        <AnimatedSection key={tech.title} animation="fadeUp" delay={index * 40}>
+                            <StackCard title={tech.title} subtitle={tech.description} category={tech.category} />
+                        </AnimatedSection>
+                    ))}
+            </div>
+
+            {/* Running Skill Marquee Ribbon */}
+            <div className="mt-12 overflow-hidden border-y border-outline-variant/20 py-3 bg-surface-container-low/30 relative">
+                <div className="flex w-max animate-marquee gap-8 font-code-inline text-xs text-on-surface-variant/80 uppercase tracking-widest select-none">
+                    {techStack.concat(techStack).map((tech, idx) => (
+                        <span key={`${tech.title}-${idx}`} className="flex items-center gap-3">
+                            <span className="text-primary-fixed-dim font-bold">&bull;</span>
+                            <span className="text-on-surface font-semibold hover:text-primary-fixed-dim transition-colors">{tech.title}</span>
+                            <span className="text-[10px] text-primary-fixed-dim/60">[{tech.category}]</span>
+                        </span>
+                    ))}
+                </div>
             </div>
         </section>
 
