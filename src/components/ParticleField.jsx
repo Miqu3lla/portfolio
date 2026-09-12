@@ -10,23 +10,15 @@ const FIXED_TILT = 0.35 // rad, constant tilt so the cloud reads as a sphere
 const COS_TILT = Math.cos(FIXED_TILT)
 const SIN_TILT = Math.sin(FIXED_TILT)
 
-// Local cursor field: particles near the cursor shove away while it moves,
-// and settle back toward it at rest — only the region it's over reacts.
-const INFLUENCE = 320 // px reach of the field
-const REPEL = 90 // px pushed out while moving
-const ATTRACT = 34 // px pulled in at rest
-const PUSH_EASE_MIN = 0.04 // each particle gives/recovers at its own rate
+// Dust field: the cursor only ever scatters — nearby particles get kicked
+// away while it moves, and once it stops (or moves on) they just fall back
+// into their own idle travel instead of being drawn toward it.
+const INFLUENCE = 420 // px reach of the field
+const REPEL = 170 // px pushed out while moving
+const PUSH_EASE_MIN = 0.04 // each particle scatters/settles at its own rate
 const PUSH_EASE_RANGE = 0.08
 
-// On top of that, every particle also leans toward the cursor from any
-// distance. The pull scales with distance and the shove doesn't, so up close
-// the shove always wins — particles crowd the cursor but can't land on it.
-const FOLLOW_MIN = 0.05
-const FOLLOW_RANGE = 0.17
-const FOLLOW_CAP = 120 // px, caps the lean so far-off particles drift, not lunge
-const MAX_CLOSE = 0.8 // max fraction of the gap a particle may close, so it never crosses
-
-const MOTION_GAIN = 3 // shove kicks in at far less speed than the spread needs
+const MOTION_GAIN = 3 // scatter kicks in at far less speed than the spread needs
 
 const TICK = 3.2 // px, base mark length
 const TICK_SPREAD = 2.6 // px, extra length at full pointer energy
@@ -119,7 +111,7 @@ export default function ParticleField({ className = '' }) {
         const scratch = { x: 0, y: 0, scale: 1, depth: 0 } // project() writes here, no per-particle allocation
 
         const makeParticles = () => {
-            const count = reducedMotion ? 120 : 420
+            const count = reducedMotion ? 160 : 700
             particles = fibonacciSphere(count).map((p) => {
                 const tier = Math.floor(Math.random() * SIZE_TIERS)
                 const near = NEAR_MIN + Math.random() * NEAR_RANGE
@@ -133,11 +125,10 @@ export default function ParticleField({ className = '' }) {
                     breathSpeed: BREATH_MIN + Math.random() * BREATH_RANGE,
                     breathPhase: Math.random() * Math.PI * 2,
                     ease: EASE_MIN + Math.random() * EASE_RANGE,
-                    // current cursor displacement, and how fast it gives/recovers
+                    // current cursor displacement, and how fast it scatters/settles
                     ox: 0,
                     oy: 0,
                     pushEase: PUSH_EASE_MIN + Math.random() * PUSH_EASE_RANGE,
-                    follow: FOLLOW_MIN + Math.random() * FOLLOW_RANGE,
                     // rotation offset per particle, so the cloud shimmers rather than turns as one body
                     drift: Math.random() * Math.PI * 2,
                     driftSpeed: (Math.random() - 0.5) * 0.08,
@@ -226,9 +217,9 @@ export default function ParticleField({ className = '' }) {
 
             rotY += BASE_SPIN * dt
 
-            // reaction: positive shoves away (moving), negative pulls in (resting)
+            // scatter strength: zero at rest, up to REPEL while the cursor moves
             const motion = Math.min(1, energy * MOTION_GAIN)
-            const reaction = motion * REPEL - (1 - motion) * ATTRACT
+            const reaction = motion * REPEL
 
             const tickLength = TICK + energy * TICK_SPREAD
             const seconds = now / 1000
@@ -242,18 +233,17 @@ export default function ParticleField({ className = '' }) {
                 const shell = p.near + (p.far - p.near) * Math.pow(wave, p.ease)
                 const cur = project(p, rotY + p.drift, shell)
 
-                // cursor displacement: measured from the undisplaced position so it can't feed back on itself
+                // cursor scatter: measured from the undisplaced position so it can't feed back on
+                // itself; zero once the cursor's gone or at rest, so the particle just settles home
                 let targetOx = 0
                 let targetOy = 0
-                if (pointer.seen) {
+                if (pointer.seen && reaction > 0) {
                     const cdx = cur.x - pointer.x
                     const cdy = cur.y - pointer.y
                     const cdist = Math.sqrt(cdx * cdx + cdy * cdy)
-                    if (cdist > 0.001) {
-                        const pull = Math.min(cdist * p.follow, FOLLOW_CAP) // leans in from anywhere
-                        const falloff = cdist < INFLUENCE ? 1 - cdist / INFLUENCE : 0 // local shove, up close only
-                        const shove = falloff * falloff * reaction - pull
-                        const step = Math.max(shove, -cdist * MAX_CLOSE) / cdist // never fully closes the gap
+                    if (cdist > 0.001 && cdist < INFLUENCE) {
+                        const falloff = 1 - cdist / INFLUENCE
+                        const step = (falloff * falloff * reaction) / cdist
                         targetOx = cdx * step
                         targetOy = cdy * step
                     }
