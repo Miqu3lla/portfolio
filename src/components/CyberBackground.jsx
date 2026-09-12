@@ -1,57 +1,132 @@
-import { useCallback, useMemo } from 'react'
-import { Particles, ParticlesProvider } from '@tsparticles/react'
-import { loadStarsPreset } from '@tsparticles/preset-stars'
-import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js'
-
-// Defined once at module scope so the reference stays stable across renders,
-// as required by ParticlesProvider.
-async function initEngine(engine) {
-    await loadStarsPreset(engine)
-}
+import { useEffect, useRef } from 'react';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 
 /**
  * CyberBackground
- * Fixed, decorative backdrop for the whole page: a twinkling starfield with
- * neon-cyan shooting stars, matching the Cyber-Noir theme. Purely
- * presentational — sits behind all content, no interaction.
+ * Fixed, ambient constellation backdrop for the main portfolio:
+ * delicate, subtle connecting nodes with gentle autonomous drift.
+ * Purely decorative, no mouse interaction, carefully calibrated
+ * so it never overpowers the page content.
  */
 export default function CyberBackground() {
-    // Motion-sensitive visitors still get the starfield, just a still one
-    const reducedMotion = usePrefersReducedMotion()
+    const canvasRef = useRef(null);
+    const reducedMotion = usePrefersReducedMotion();
 
-    const options = useMemo(() => ({
-        preset: 'stars',
-        fullScreen: { enable: false },
-        background: { color: 'transparent' },
-        particles: {
-            color: { value: ['#00dbe9', '#d0bcff', '#ffffff'] },
-            number: { value: reducedMotion ? 40 : 90 },
-            opacity: { value: { min: 0.15, max: 0.7 } },
-            size: { value: { min: 0.5, max: 1.6 } },
-            move: { enable: !reducedMotion, speed: 0.25 },
-            twinkle: {
-                particles: {
-                    enable: !reducedMotion,
-                    color: '#00dbe9',
-                    frequency: 0.05,
-                    opacity: 1,
-                },
-            },
-        },
-    }), [reducedMotion])
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
 
-    const particlesLoaded = useCallback(() => Promise.resolve(), [])
+        let animationFrameId;
+        let width = 0;
+        let height = 0;
+        let particles = [];
+
+        // Theme palette colors
+        const COLOR_CYAN = 'rgba(0, 219, 233, ';
+        const COLOR_VIOLET = 'rgba(208, 188, 255, ';
+
+        const initParticles = () => {
+            // Keep count low (35-50) for a subtle, tasteful constellation
+            const count = reducedMotion ? 20 : Math.min(48, Math.floor((width * height) / 30000));
+            particles = [];
+
+            for (let i = 0; i < count; i++) {
+                const isViolet = Math.random() < 0.28;
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 0.28,
+                    vy: (Math.random() - 0.5) * 0.28,
+                    radius: 1 + Math.random() * 1.3,
+                    colorPrefix: isViolet ? COLOR_VIOLET : COLOR_CYAN,
+                    alpha: 0.2 + Math.random() * 0.35,
+                });
+            }
+        };
+
+        const resize = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            initParticles();
+        };
+
+        const render = () => {
+            ctx.clearRect(0, 0, width, height);
+
+            const maxDist = 115;
+            const maxDistSq = maxDist * maxDist;
+
+            // 1. Draw subtle constellation lines between nearby particles
+            for (let i = 0; i < particles.length; i++) {
+                const p1 = particles[i];
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const distSq = dx * dx + dy * dy;
+
+                    if (distSq < maxDistSq) {
+                        const dist = Math.sqrt(distSq);
+                        // Delicate, low-contrast opacity (max 0.10) so text remains 100% readable
+                        const lineAlpha = (1 - dist / maxDist) * 0.10;
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.strokeStyle = `${p1.colorPrefix}${lineAlpha})`;
+                        ctx.lineWidth = 0.65;
+                        ctx.stroke();
+                    }
+                }
+
+                // 2. Autonomous, gentle drift (no mouse interaction)
+                p1.x += p1.vx;
+                p1.y += p1.vy;
+
+                // Seamless border wrap
+                const pad = 20;
+                if (p1.x < -pad) p1.x = width + pad;
+                if (p1.x > width + pad) p1.x = -pad;
+                if (p1.y < -pad) p1.y = height + pad;
+                if (p1.y > height + pad) p1.y = -pad;
+
+                // 3. Draw particle node
+                ctx.beginPath();
+                ctx.arc(p1.x, p1.y, p1.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `${p1.colorPrefix}${p1.alpha})`;
+                ctx.fill();
+            }
+
+            animationFrameId = requestAnimationFrame(render);
+        };
+
+        resize();
+        window.addEventListener('resize', resize);
+
+        if (!reducedMotion) {
+            animationFrameId = requestAnimationFrame(render);
+        } else {
+            // Render single static constellation frame for reduced motion
+            render();
+            cancelAnimationFrame(animationFrameId);
+        }
+
+        return () => {
+            window.removeEventListener('resize', resize);
+            cancelAnimationFrame(animationFrameId);
+        };
+    }, [reducedMotion]);
 
     return (
-        <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-            <ParticlesProvider init={initEngine}>
-                <Particles
-                    id="cyber-background"
-                    options={options}
-                    particlesLoaded={particlesLoaded}
-                    className="w-full h-full"
-                />
-            </ParticlesProvider>
-        </div>
-    )
+        <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="fixed inset-0 z-0 pointer-events-none w-full h-full"
+        />
+    );
 }
