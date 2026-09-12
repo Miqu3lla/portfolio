@@ -116,10 +116,10 @@ export default function Navbar() {
         }`;
 
     return (
-        <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/30 shadow-[0_0_15px_rgba(0,219,233,0.1)] transition-all duration-300 ease-in-out">
+        <header className="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-md border-b border-zinc-800/80 shadow-[0_4px_25px_rgba(0,0,0,0.8)] transition-all duration-300 ease-in-out">
             <div className="flex justify-between items-center px-[var(--spacing-margin-mobile)] md:px-[var(--spacing-margin-desktop)] py-4 max-w-[var(--spacing-container-max)] mx-auto">
 
-                <button type="button" onClick={() => handleNavClick('Home')} className="text-2xl font-bold text-primary-fixed-dim tracking-tighter cursor-pointer">
+                <button type="button" onClick={() => handleNavClick('Home')} className="text-2xl font-bold text-white tracking-tighter cursor-pointer hover:opacity-90 transition-opacity">
                     Miqx.dev
                 </button>
 
@@ -137,14 +137,14 @@ export default function Navbar() {
                     ))}
                 </nav>
 
-                <a href="/resume.pdf" download className="hidden md:flex items-center gap-2 bg-transparent border border-secondary-container text-secondary-fixed hover:bg-secondary-container/10 px-6 py-2 rounded text-sm transition-all duration-300 box-glow-violet">
+                <a href="/resume.pdf" download className="hidden md:flex items-center gap-2 bg-zinc-900 border border-zinc-700/80 text-zinc-200 hover:border-white hover:text-white px-5 py-2 rounded text-sm transition-all duration-300">
                     Resume
                 </a>
 
                 {/* Mobile Menu Toggle */}
                 <button
                     type="button"
-                    className="md:hidden text-primary-fixed-dim p-2"
+                    className="md:hidden text-white p-2 cursor-pointer"
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
                     aria-label="Toggle navigation menu"
                     aria-expanded={isMenuOpen}

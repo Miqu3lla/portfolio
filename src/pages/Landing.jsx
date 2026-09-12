@@ -26,8 +26,8 @@ export default function Landing() {
             style={{ transitionDuration: `${TRANSITION_MS}ms` }}
         >
             {/* Ambient Background Glows */}
-            <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-primary-fixed-dim/10 blur-3xl rounded-full pointer-events-none" />
-            <div className="absolute bottom-0 right-0 w-[450px] h-[450px] bg-secondary-container/15 blur-3xl rounded-full pointer-events-none" />
+            <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-white/[0.03] blur-3xl rounded-full pointer-events-none" />
+            <div className="absolute bottom-0 right-0 w-[450px] h-[450px] bg-zinc-500/[0.04] blur-3xl rounded-full pointer-events-none" />
 
             {/* Antigravity Interactive Particle Canvas */}
             <div className="absolute inset-0">
@@ -37,20 +37,20 @@ export default function Landing() {
             {/* Central Radial Dimmer for Text Contrast */}
             <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: 'radial-gradient(ellipse 50% 45% at 50% 50%, rgba(5, 20, 36, 0.9), transparent 75%)' }}
+                style={{ background: 'radial-gradient(ellipse 55% 48% at 50% 50%, rgba(0, 0, 0, 0.92), transparent 75%)' }}
             />
 
             {/* Main Clean Hero Content */}
             <div className="relative z-10 flex flex-col items-center gap-5 max-w-2xl py-8">
-                <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-on-background leading-tight tracking-tight">
-                    Hi, I'm <span className="text-primary-fixed-dim text-glow-cyan">Miq</span>
+                <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-tight tracking-tight">
+                    Hi, I'm <span className="text-white text-glow-silver">Miq</span>
                 </h1>
 
-                <p className="text-lg md:text-xl text-primary-fixed-dim font-code-inline font-medium">
+                <p className="text-lg md:text-xl text-zinc-300 font-code-inline font-medium">
                     Backend-Focused Full Stack Developer
                 </p>
 
-                <p className="text-base text-on-surface-variant max-w-lg leading-relaxed">
+                <p className="text-base text-zinc-400 max-w-lg leading-relaxed">
                     Building reliable, scalable web architectures, clean APIs, and distributed systems.
                 </p>
 
@@ -58,7 +58,7 @@ export default function Landing() {
                     <button
                         type="button"
                         onClick={() => enterPortfolio('Home')}
-                        className="group bg-primary-fixed-dim text-black font-semibold text-sm px-8 py-3.5 rounded hover:bg-primary-fixed transition-all box-glow-cyan flex items-center gap-2 cursor-pointer active:scale-95"
+                        className="group bg-white text-black font-semibold text-sm px-8 py-3.5 rounded hover:bg-zinc-200 transition-all shadow-[0_0_25px_rgba(255,255,255,0.2)] flex items-center gap-2 cursor-pointer active:scale-95"
                     >
                         <span>Enter Portfolio</span>
                         <Icon icon="mdi:arrow-right" className="text-xl transition-transform group-hover:translate-x-1" />
@@ -67,10 +67,10 @@ export default function Landing() {
                     <button
                         type="button"
                         onClick={() => enterPortfolio('Projects')}
-                        className="group bg-surface-container/80 border border-outline-variant/50 hover:border-primary-fixed-dim text-on-surface hover:text-primary-fixed-dim font-semibold text-sm px-7 py-3.5 rounded transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                        className="group bg-zinc-900/80 border border-zinc-700/60 hover:border-white text-zinc-300 hover:text-white font-semibold text-sm px-7 py-3.5 rounded transition-all flex items-center gap-2 cursor-pointer active:scale-95"
                     >
                         <span>Explore Projects</span>
-                        <Icon icon="mdi:view-carousel" className="text-lg text-primary-fixed-dim" />
+                        <Icon icon="mdi:view-carousel" className="text-lg text-white" />
                     </button>
                 </div>
             </div>
