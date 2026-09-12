@@ -1,324 +1,277 @@
-import { useEffect, useRef } from 'react'
-import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js'
-
-const NEAR_COLOR = [125, 244, 255]
-const FAR_COLOR = [87, 27, 193]
-const SPARK_COLOR = [255, 255, 255]
-
-const BASE_SPIN = 0.035 // rad/s idle drift (slow, so it reads as drift not spin)
-const FIXED_TILT = 0.35 // rad, constant tilt so the cloud reads as a sphere
-const COS_TILT = Math.cos(FIXED_TILT)
-const SIN_TILT = Math.sin(FIXED_TILT)
-
-// Dust field: the cursor only ever scatters — nearby particles get kicked
-// away while it moves, and once it stops (or moves on) they just fall back
-// into their own idle travel instead of being drawn toward it.
-const INFLUENCE = 420 // px reach of the field
-const REPEL = 170 // px pushed out while moving
-const PUSH_EASE_MIN = 0.04 // each particle scatters/settles at its own rate
-const PUSH_EASE_RANGE = 0.08
-
-const MOTION_GAIN = 3 // scatter kicks in at far less speed than the spread needs
-
-const TICK = 3.2 // px, base mark length
-const TICK_SPREAD = 2.6 // px, extra length at full pointer energy
-
-// Idle motion: each particle eases between its own near/far radius on its own
-// clock, so they drift toward and away from the cursor independently.
-const NEAR_MIN = 0.22 // closest approach, fraction of cloud radius
-const NEAR_RANGE = 0.28
-const TRAVEL_MIN = 0.3 // how far a particle travels between near and far
-const TRAVEL_RANGE = 0.42
-const BREATH_MIN = 0.18 // rad/s, ~35s round trip down to ~9s at max
-const BREATH_RANGE = 0.5
-const EASE_MIN = 0.6 // curve shape: <1 lingers far, >1 lingers close
-const EASE_RANGE = 1.2
-
-const SPEED_REF = 1600 // px/s pointer speed counted as full energy
-const ENERGY_RISE = 0.16 // opens fast on movement
-const ENERGY_FALL = 0.035 // settles slowly at rest
-const IDLE_AFTER = 90 // ms without a pointermove before energy decays
-
-// Particles draw in batches by (depth step, size tier) — one color/width per
-// batch instead of per particle, so a batch costs one canvas call, not 420.
-const DEPTH_STEPS = 24
-const SIZE_TIERS = 5
-const MIN_SIZE = 0.9
-const MAX_SIZE = 3
-// Depth is normalized over this multiple of the radius — just past the
-// furthest any particle reaches, so nothing clamps onto the end steps.
-const EXTENT = 1.25
-const SPARK_AT = 0.78 // depth past which a particle burns white (~12 of them)
-
-const lerp = (a, b, t) => a + (b - a) * t
-const mixColor = (c1, c2, t) => c1.map((v, i) => Math.round(lerp(v, c2[i], t)))
-
-// Built once at load: the draw loop never allocates a color string or size,
-// and the canvas only ever sees DEPTH_STEPS distinct colors.
-const COLOR_LUT = Array.from({ length: DEPTH_STEPS }, (_, i) => {
-    const depth = i / (DEPTH_STEPS - 1)
-    const [r, g, b] = depth > SPARK_AT ? SPARK_COLOR : mixColor(FAR_COLOR, NEAR_COLOR, depth)
-    return `rgba(${r}, ${g}, ${b}, ${(0.12 + depth * 0.78).toFixed(3)})`
-})
-const SIZE_LUT = Array.from(
-    { length: SIZE_TIERS },
-    (_, i) => MIN_SIZE + (i / (SIZE_TIERS - 1)) * (MAX_SIZE - MIN_SIZE)
-)
-
-const depthStep = (depth) =>
-    Math.min(DEPTH_STEPS - 1, Math.max(0, Math.round(depth * (DEPTH_STEPS - 1))))
-
-// Evenly distributes `count` points across a unit sphere.
-function fibonacciSphere(count) {
-    const points = []
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5))
-    for (let i = 0; i < count; i++) {
-        const y = 1 - (i / (count - 1)) * 2
-        const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y))
-        const theta = goldenAngle * i
-        points.push({
-            x: Math.cos(theta) * radiusAtY,
-            y,
-            z: Math.sin(theta) * radiusAtY,
-        })
-    }
-    return points
-}
-
+import { useEffect, useRef } from 'react';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 
 export default function ParticleField({ className = '' }) {
-    const canvasRef = useRef(null)
-    const reducedMotion = usePrefersReducedMotion()
+    const canvasRef = useRef(null);
+    const reducedMotion = usePrefersReducedMotion();
 
     useEffect(() => {
-        const canvas = canvasRef.current
-        if (!canvas) return
-        const ctx = canvas.getContext('2d')
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
 
-        const pointer = { x: 0, y: 0, speed: 0, lastMove: 0, seen: false }
-        let particles = []
-        let width = 0
-        let height = 0
-        let radius = 0
-        let focal = 0
-        let centerX = 0
-        let centerY = 0
+        let animationFrameId;
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
 
-        // Reused every frame so the draw loop allocates nothing: one bin per
-        // (depth step, size tier), each a flat run of x1,y1,x2,y2 quads.
-        const bins = Array.from({ length: DEPTH_STEPS * SIZE_TIERS }, () => [])
-        const scaleLut = new Float32Array(DEPTH_STEPS) // perspective scale by depth step
-        const scratch = { x: 0, y: 0, scale: 1, depth: 0 } // project() writes here, no per-particle allocation
+        // Interactive pointer state
+        const pointer = {
+            x: -1000,
+            y: -1000,
+            radius: 170,
+            active: false,
+            lastX: 0,
+            lastY: 0,
+            vx: 0,
+            vy: 0
+        };
 
-        const makeParticles = () => {
-            const count = reducedMotion ? 160 : 700
-            particles = fibonacciSphere(count).map((p) => {
-                const tier = Math.floor(Math.random() * SIZE_TIERS)
-                const near = NEAR_MIN + Math.random() * NEAR_RANGE
-                return {
-                    ...p,
-                    tier,
-                    size: SIZE_LUT[tier],
-                    // its own radius range, clock, and curve — no two approach alike
-                    near,
-                    far: near + TRAVEL_MIN + Math.random() * TRAVEL_RANGE,
-                    breathSpeed: BREATH_MIN + Math.random() * BREATH_RANGE,
-                    breathPhase: Math.random() * Math.PI * 2,
-                    ease: EASE_MIN + Math.random() * EASE_RANGE,
-                    // current cursor displacement, and how fast it scatters/settles
-                    ox: 0,
-                    oy: 0,
-                    pushEase: PUSH_EASE_MIN + Math.random() * PUSH_EASE_RANGE,
-                    // rotation offset per particle, so the cloud shimmers rather than turns as one body
-                    drift: Math.random() * Math.PI * 2,
-                    driftSpeed: (Math.random() - 0.5) * 0.08,
-                }
-            })
-        }
+        // Shockwave ripples spawned on click
+        const ripples = [];
+
+        // Colors strictly adhering to the portfolio's palette
+        const COLOR_CYAN = 'rgba(0, 219, 233, ';
+        const COLOR_CYAN_LIGHT = 'rgba(125, 244, 255, ';
+        const COLOR_VIOLET = 'rgba(208, 188, 255, ';
+        const COLOR_WHITE = 'rgba(255, 255, 255, ';
+
+        const particlePalette = [
+            { r: 0, g: 219, b: 233 },    // Cyan
+            { r: 125, g: 244, b: 255 },  // Light Cyan
+            { r: 208, g: 188, b: 255 },  // Soft Violet
+            { r: 255, g: 255, b: 255 },  // Pure Ice Star
+        ];
+
+        let particles = [];
+
+        const initParticles = () => {
+            const count = reducedMotion ? 40 : Math.min(130, Math.floor((width * height) / 10000));
+            particles = [];
+
+            for (let i = 0; i < count; i++) {
+                const colorObj = particlePalette[Math.floor(Math.random() * particlePalette.length)];
+                const radius = 1.2 + Math.random() * 2.2;
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 0.7,
+                    vy: (Math.random() - 0.5) * 0.7,
+                    baseVx: (Math.random() - 0.5) * 0.45,
+                    baseVy: (Math.random() - 0.5) * 0.45,
+                    radius,
+                    baseRadius: radius,
+                    color: colorObj,
+                    alpha: 0.35 + Math.random() * 0.55,
+                    pulseSpeed: 0.015 + Math.random() * 0.025,
+                    pulsePhase: Math.random() * Math.PI * 2,
+                    isGlowNode: Math.random() < 0.18 // 18% of nodes have a prominent aura
+                });
+            }
+        };
 
         const resize = () => {
-            const rect = canvas.getBoundingClientRect()
-            width = rect.width
-            height = rect.height
-            const dpr = Math.min(window.devicePixelRatio || 1, 2)
-            canvas.width = width * dpr
-            canvas.height = height * dpr
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-            radius = Math.max(width, height) * 0.58 // sized off the long edge so the cloud fills the page
-            focal = radius * 1.8
-            centerX = width / 2
-            centerY = height / 2
-            for (let i = 0; i < DEPTH_STEPS; i++) {
-                const z = radius * EXTENT * (1 - 2 * (i / (DEPTH_STEPS - 1)))
-                scaleLut[i] = focal / (focal + z + radius * 1.2)
-            }
-            makeParticles()
-        }
+            const rect = canvas.getBoundingClientRect();
+            width = rect.width;
+            height = rect.height;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            initParticles();
+        };
 
-        const onPointerMove = (event) => {
-            const rect = canvas.getBoundingClientRect()
-            const x = event.clientX - rect.left
-            const y = event.clientY - rect.top
-            const now = performance.now()
+        // Pointer tracking
+        const onPointerMove = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const newX = e.clientX - rect.left;
+            const newY = e.clientY - rect.top;
 
-            if (pointer.seen) {
-                const elapsed = Math.max(now - pointer.lastMove, 8) / 1000
-                const dx = x - pointer.x
-                const dy = y - pointer.y
-                pointer.speed = Math.sqrt(dx * dx + dy * dy) / elapsed
-            }
-            pointer.x = x
-            pointer.y = y
-            pointer.lastMove = now
-            pointer.seen = true
-        }
+            pointer.vx = (newX - pointer.lastX) * 0.3;
+            pointer.vy = (newY - pointer.lastY) * 0.3;
+            pointer.lastX = newX;
+            pointer.lastY = newY;
+            pointer.x = newX;
+            pointer.y = newY;
+            pointer.active = true;
+        };
+
         const onPointerLeave = () => {
-            pointer.seen = false
-            pointer.speed = 0
-        }
+            pointer.active = false;
+            pointer.x = -1000;
+            pointer.y = -1000;
+        };
 
-        // Projects a unit-sphere point into 2D; `shell` is its current distance
-        // from the cloud's center, as a fraction of radius.
-        const project = (p, rotY, shell) => {
-            const r = radius * shell
-            const x0 = p.x * r
-            const y0 = p.y * r
-            const z0 = p.z * r
+        // Click triggers an expanding antigravity shockwave
+        const onPointerDown = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
 
-            const cosY = Math.cos(rotY)
-            const sinY = Math.sin(rotY)
-            const x1 = x0 * cosY + z0 * sinY
-            const z1 = -x0 * sinY + z0 * cosY
+            ripples.push({
+                x,
+                y,
+                radius: 5,
+                maxRadius: Math.min(width, height) * 0.45,
+                speed: 8.5,
+                opacity: 0.85
+            });
+        };
 
-            const y2 = y0 * COS_TILT - z1 * SIN_TILT
-            const z2 = y0 * SIN_TILT + z1 * COS_TILT
+        // Main Animation Loop
+        const render = (time) => {
+            ctx.clearRect(0, 0, width, height);
 
-            const scale = focal / (focal + z2 + radius * 1.2)
-            scratch.x = centerX + x1 * scale
-            scratch.y = centerY + y2 * scale
-            scratch.scale = scale
-            // z2 grows away from the viewer, so it's flipped here: 0 = far, 1 = near
-            scratch.depth = (radius * EXTENT - z2) / (2 * radius * EXTENT)
-            return scratch
-        }
+            // 1. Process and draw expanding antigravity shockwaves
+            for (let r = ripples.length - 1; r >= 0; r--) {
+                const rip = ripples[r];
+                rip.radius += rip.speed;
+                rip.opacity -= 0.018;
 
-        let rotY = 0
-        let energy = 0 // 0 = cursor at rest, 1 = moving fast
-        let lastTime = performance.now()
-        let rafId
-
-        const draw = (now) => {
-            const dt = Math.min((now - lastTime) / 1000, 0.05)
-            lastTime = now
-
-            const idle = now - pointer.lastMove > IDLE_AFTER
-            const targetEnergy = idle ? 0 : Math.min(1, pointer.speed / SPEED_REF)
-            energy = lerp(energy, targetEnergy, targetEnergy > energy ? ENERGY_RISE : ENERGY_FALL)
-
-            rotY += BASE_SPIN * dt
-
-            // scatter strength: zero at rest, up to REPEL while the cursor moves
-            const motion = Math.min(1, energy * MOTION_GAIN)
-            const reaction = motion * REPEL
-
-            const tickLength = TICK + energy * TICK_SPREAD
-            const seconds = now / 1000
-
-            for (const bin of bins) bin.length = 0
-
-            for (const p of particles) {
-                p.drift += p.driftSpeed * dt
-                // travel between this particle's own near/far radius; `ease` skews where it lingers
-                const wave = 0.5 + 0.5 * Math.sin(seconds * p.breathSpeed + p.breathPhase)
-                const shell = p.near + (p.far - p.near) * Math.pow(wave, p.ease)
-                const cur = project(p, rotY + p.drift, shell)
-
-                // cursor scatter: measured from the undisplaced position so it can't feed back on
-                // itself; zero once the cursor's gone or at rest, so the particle just settles home
-                let targetOx = 0
-                let targetOy = 0
-                if (pointer.seen && reaction > 0) {
-                    const cdx = cur.x - pointer.x
-                    const cdy = cur.y - pointer.y
-                    const cdist = Math.sqrt(cdx * cdx + cdy * cdy)
-                    if (cdist > 0.001 && cdist < INFLUENCE) {
-                        const falloff = 1 - cdist / INFLUENCE
-                        const step = (falloff * falloff * reaction) / cdist
-                        targetOx = cdx * step
-                        targetOy = cdy * step
-                    }
+                if (rip.opacity <= 0 || rip.radius >= rip.maxRadius) {
+                    ripples.splice(r, 1);
+                    continue;
                 }
-                p.ox = lerp(p.ox, targetOx, p.pushEase)
-                p.oy = lerp(p.oy, targetOy, p.pushEase)
-                const px = cur.x + p.ox
-                const py = cur.y + p.oy
 
-                // a short mark pointing away from center, fixed length per frame so movement never smears
-                const dx = px - centerX
-                const dy = py - centerY
-                const dist = Math.sqrt(dx * dx + dy * dy)
-                const reach = dist > 0.001 ? (tickLength * cur.scale) / 2 / dist : 0
-                const ux = dx * reach
-                const uy = dy * reach
+                // Shockwave ring
+                ctx.beginPath();
+                ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `${COLOR_CYAN}${Math.max(0, rip.opacity * 0.6)})`;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
 
-                const bin = bins[depthStep(cur.depth) * SIZE_TIERS + p.tier]
-                bin.push(px - ux, py - uy, px + ux, py + uy)
-            }
+                // Shockwave pulse impact on particles
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    const dx = p.x - rip.x;
+                    const dy = p.y - rip.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    const diff = Math.abs(dist - rip.radius);
 
-            ctx.clearRect(0, 0, width, height)
-            ctx.lineCap = 'round'
-
-            for (let step = 0; step < DEPTH_STEPS; step++) {
-                for (let tier = 0; tier < SIZE_TIERS; tier++) {
-                    const bin = bins[step * SIZE_TIERS + tier]
-                    if (bin.length === 0) continue
-
-                    ctx.strokeStyle = COLOR_LUT[step]
-                    ctx.lineWidth = Math.max(0.6, SIZE_LUT[tier] * scaleLut[step])
-                    ctx.beginPath()
-                    for (let i = 0; i < bin.length; i += 4) {
-                        ctx.moveTo(bin[i], bin[i + 1])
-                        ctx.lineTo(bin[i + 2], bin[i + 3])
+                    if (diff < 35 && dist > 0.1) {
+                        const force = (1 - diff / 35) * 4.2;
+                        p.vx += (dx / dist) * force;
+                        p.vy += (dy / dist) * force;
                     }
-                    ctx.stroke()
                 }
             }
 
-            rafId = requestAnimationFrame(draw)
-        }
+            // 2. Update physics & draw neural constellation connection lines
+            const maxDistance = 125;
+            const maxDistanceSq = maxDistance * maxDistance;
 
-        resize()
-        window.addEventListener('resize', resize)
+            for (let i = 0; i < particles.length; i++) {
+                const p1 = particles[i];
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const distSq = dx * dx + dy * dy;
+
+                    if (distSq < maxDistanceSq) {
+                        const dist = Math.sqrt(distSq);
+                        const alpha = (1 - dist / maxDistance) * 0.18;
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.strokeStyle = `${COLOR_CYAN}${alpha})`;
+                        ctx.lineWidth = 0.75;
+                        ctx.stroke();
+                    }
+                }
+
+                // Cursor interactive gravity web line
+                if (pointer.active) {
+                    const cdx = p1.x - pointer.x;
+                    const cdy = p1.y - pointer.y;
+                    const cdist = Math.sqrt(cdx * cdx + cdy * cdy);
+                    if (cdist < pointer.radius) {
+                        const calpha = (1 - cdist / pointer.radius) * 0.35;
+                        ctx.beginPath();
+                        ctx.moveTo(pointer.x, pointer.y);
+                        ctx.lineTo(p1.x, p1.y);
+                        ctx.strokeStyle = `${COLOR_CYAN_LIGHT}${calpha})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+
+                        // Antigravity cursor push force
+                        const pushFactor = (1 - cdist / pointer.radius) * 2.5;
+                        p1.vx += (cdx / cdist) * pushFactor + pointer.vx * 0.15;
+                        p1.vy += (cdy / cdist) * pushFactor + pointer.vy * 0.15;
+                    }
+                }
+
+                // 3. Zero-gravity space physics & drag
+                p1.vx += (p1.baseVx - p1.vx) * 0.04;
+                p1.vy += (p1.baseVy - p1.vy) * 0.04;
+
+                p1.x += p1.vx;
+                p1.y += p1.vy;
+
+                // Seamless border toroidal wrap with boundary padding
+                const pad = 30;
+                if (p1.x < -pad) p1.x = width + pad;
+                if (p1.x > width + pad) p1.x = -pad;
+                if (p1.y < -pad) p1.y = height + pad;
+                if (p1.y > height + pad) p1.y = -pad;
+
+                // Subtle breathing pulse
+                const pulse = Math.sin(time * p1.pulseSpeed + p1.pulsePhase);
+                const currentAlpha = Math.max(0.2, Math.min(1, p1.alpha + pulse * 0.2));
+                const currentRadius = p1.radius + pulse * 0.4;
+
+                // 4. Draw Particle Node with optional glowing halo
+                if (p1.isGlowNode) {
+                    const glowGradient = ctx.createRadialGradient(
+                        p1.x, p1.y, 0,
+                        p1.x, p1.y, currentRadius * 3.5
+                    );
+                    glowGradient.addColorStop(0, `rgba(${p1.color.r}, ${p1.color.g}, ${p1.color.b}, ${currentAlpha * 0.7})`);
+                    glowGradient.addColorStop(1, `rgba(${p1.color.r}, ${p1.color.g}, ${p1.color.b}, 0)`);
+
+                    ctx.beginPath();
+                    ctx.arc(p1.x, p1.y, currentRadius * 3.5, 0, Math.PI * 2);
+                    ctx.fillStyle = glowGradient;
+                    ctx.fill();
+                }
+
+                ctx.beginPath();
+                ctx.arc(p1.x, p1.y, Math.max(0.5, currentRadius), 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${p1.color.r}, ${p1.color.g}, ${p1.color.b}, ${currentAlpha})`;
+                ctx.fill();
+            }
+
+            animationFrameId = requestAnimationFrame(render);
+        };
+
+        resize();
+        window.addEventListener('resize', resize);
 
         if (!reducedMotion) {
-            window.addEventListener('pointermove', onPointerMove)
-            window.addEventListener('pointerleave', onPointerLeave)
-            rafId = requestAnimationFrame(draw)
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerleave', onPointerLeave);
+            window.addEventListener('pointerdown', onPointerDown);
+            animationFrameId = requestAnimationFrame(render);
         } else {
-            // Static: one still frame, each particle parked mid-travel, no drift or spread
-            ctx.clearRect(0, 0, width, height)
-            for (const p of particles) {
-                const cur = project(p, 0, (p.near + p.far) / 2)
-                ctx.fillStyle = COLOR_LUT[depthStep(cur.depth)]
-                ctx.beginPath()
-                ctx.arc(cur.x, cur.y, Math.max(0.5, p.size * cur.scale), 0, Math.PI * 2)
-                ctx.fill()
-            }
+            // Static single snapshot for reduced motion
+            render(0);
         }
 
         return () => {
-            window.removeEventListener('resize', resize)
-            window.removeEventListener('pointermove', onPointerMove)
-            window.removeEventListener('pointerleave', onPointerLeave)
-            cancelAnimationFrame(rafId)
-        }
-    }, [reducedMotion])
+            window.removeEventListener('resize', resize);
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerleave', onPointerLeave);
+            window.removeEventListener('pointerdown', onPointerDown);
+            cancelAnimationFrame(animationFrameId);
+        };
+    }, [reducedMotion]);
 
     return (
         <canvas
             ref={canvasRef}
             aria-hidden="true"
-            className={`block w-full h-full ${className}`}
+            className={`block w-full h-full cursor-crosshair ${className}`}
         />
-    )
+    );
 }

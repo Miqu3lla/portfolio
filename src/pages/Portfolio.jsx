@@ -20,8 +20,20 @@ export default function Portfolio() {
         // starts one frame after mount, so the browser has painted the
         // opacity-0 state first and the transition actually has something to animate from
         const id = requestAnimationFrame(() => setVisible(true))
-        return () => cancelAnimationFrame(id)
+        const targetSection = localStorage.getItem('activeSection')
+        let timer
+        if (targetSection === 'Projects') {
+            timer = setTimeout(() => {
+                const el = document.getElementById('projects')
+                if (el) el.scrollIntoView({ behavior: 'smooth' })
+            }, 150)
+        }
+        return () => {
+            cancelAnimationFrame(id)
+            if (timer) clearTimeout(timer)
+        }
     }, [])
+
 
     return (
         <div
