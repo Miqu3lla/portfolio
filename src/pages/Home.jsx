@@ -33,41 +33,42 @@ const handleViewChange = (mode) => {
         <section id='home' className='min-h-[80vh] flex flex-col-reverse md:flex-row items-center justify-between gap-[var(--spacing-gutter)] py-12 md:py-24 fade-in-up visible'>
             {/* Left: Content */}
             <div className='flex-1 flex flex-col gap-6 w-full text-center md:text-left items-center md:items-start'>
-                <div className='inline-block px-3 py-1 bg-primary-fixed-dim/10 text-primary-fixed-dim text-sm rounded border border-primary-fixed-dim/20 w-max mb-4'>
-                    <span className='mr-2 font-mono'>&gt;</span> <span className="font-mono">System initialized.</span>
+                <div className='inline-flex items-center gap-2 px-3 py-1 bg-white/[0.04] text-zinc-300 text-xs rounded-full border border-white/10 w-max mb-4 font-mono'>
+                    <span className='w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)] animate-pulse'></span>
+                    <span>System online // Full Stack Portfolio</span>
                 </div>
-                <h1 className='text-5xl md:text-6xl lg:text-7xl font-bold text-on-background'>
+                <h1 className='text-5xl md:text-6xl lg:text-7xl font-bold text-white tracking-tight'>
                     Hi, I'm <br/>
-                    <span className='text-primary-fixed-dim text-glow-cyan'>Miq</span>
+                    <span className='text-white text-glow-cyan'>Miq</span>
                 </h1>
-                <p className='text-lg md:text-xl text-on-surface-variant max-w-xl'>
-                    Backend-Focused Full Stack Developer. I enjoy building reliable and scalable web applications, with a strong interest in backend architecture, API design, caching, validation, and distributed systems. I'm constantly learning modern technologies and enjoy understanding not just how to build software, but why it works.
+                <p className='text-base md:text-lg text-zinc-400 max-w-xl leading-relaxed'>
+                    Backend-Focused Full Stack Developer. I enjoy building reliable and scalable web applications, with a strong interest in backend architecture, API design, caching, validation, and distributed systems.
                 </p>
                 <div className='flex flex-wrap justify-center md:justify-start gap-4 mt-8'>
-                    <a href="https://github.com/Miqu3lla" target="_blank" rel="noreferrer" className='bg-primary-fixed-dim text-black font-semibold text-sm px-8 py-3 rounded hover:bg-primary-fixed transition-colors box-glow-cyan flex items-center gap-2'>
+                    <a href="https://github.com/Miqu3lla" target="_blank" rel="noreferrer" className='bg-white text-black font-semibold text-sm px-7 py-3 rounded-lg hover:bg-zinc-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)] flex items-center gap-2'>
                         <Icon icon='mdi:github' className='text-xl' /> GitHub
                     </a>
-                    <a href="/resume.pdf" download className='bg-transparent border border-secondary-container text-secondary-fixed hover:bg-secondary-container/10 font-semibold text-sm px-8 py-3 rounded transition-all box-glow-violet flex items-center gap-2'>
+                    <a href="/resume.pdf" download className='bg-zinc-900/80 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 font-semibold text-sm px-7 py-3 rounded-lg transition-all flex items-center gap-2'>
                         <Icon icon='mdi:download' className='text-xl' /> View Resume
                     </a>
                 </div>
-                <div className='flex justify-center md:justify-start gap-6 mt-12 text-on-surface-variant'>
-                    <a href='https://www.linkedin.com/in/javier-jaypee-722999383/' target="_blank" rel="noreferrer" className='hover:text-primary-fixed-dim transition-colors text-3xl'>
+                <div className='flex justify-center md:justify-start gap-6 mt-10 text-zinc-500'>
+                    <a href='https://www.linkedin.com/in/javier-jaypee-722999383/' target="_blank" rel="noreferrer" className='hover:text-white transition-colors text-2xl'>
                         <Icon icon='mdi:linkedin' />
                     </a>
-                    <a href='mailto:your.email@example.com' className='hover:text-primary-fixed-dim transition-colors text-3xl'>
+                    <a href='mailto:your.email@example.com' className='hover:text-white transition-colors text-2xl'>
                         <Icon icon='mdi:email' />
                     </a>
                 </div>
             </div>
-            {/* Right: Profile Image in Cyber Frame */}
+            {/* Right: Profile Image in Minimal Frame */}
             <div className='flex-1 w-full max-w-md md:max-w-none relative flex justify-center items-center mb-12 md:mb-0'>
-                <div className='absolute inset-0 bg-primary-fixed-dim/5 rounded-full blur-3xl animate-pulse-slow'></div>
-                <div className='relative w-full aspect-square max-w-[400px] animate-float glass-panel rounded-xl overflow-hidden p-2'>
-                    <img src={'/myself.png'} alt="Profile Picture" className='w-full h-full object-cover rounded-lg border border-outline-variant/50 opacity-90' />
+                <div className='absolute inset-0 bg-white/[0.03] rounded-full blur-3xl'></div>
+                <div className='relative w-full aspect-square max-w-[380px] animate-float glass-panel rounded-2xl overflow-hidden p-2.5 border border-zinc-800 shadow-2xl'>
+                    <img src={'/myself.png'} alt="Profile Picture" className='w-full h-full object-cover rounded-xl border border-zinc-800/80 opacity-95' />
                     {/* Decorative HUD elements */}
-                    <div className='absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-primary-fixed-dim/50'></div>
-                    <div className='absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-primary-fixed-dim/50'></div>
+                    <div className='absolute top-4 left-4 w-6 h-6 border-t border-l border-white/40'></div>
+                    <div className='absolute bottom-4 right-4 w-6 h-6 border-b border-r border-white/40'></div>
                 </div>
             </div>
         </section>
@@ -76,8 +77,8 @@ const handleViewChange = (mode) => {
         <section id='tech-stack' className='py-16 fade-in-up visible relative'>
             <AnimatedSection animation="fadeUp">
                 <div className='mb-8 text-center'>
-                    <h2 className='text-center text-3xl font-bold text-on-background'>Tech <span className='text-primary-fixed-dim'>Stack</span></h2>
-                    <p className='text-center text-on-surface-variant mt-2 text-sm uppercase font-code-inline'>Technologies and tools I work with</p>
+                    <h2 className='text-center text-3xl font-bold text-white'>Tech <span className='text-zinc-400'>Stack</span></h2>
+                    <p className='text-center text-zinc-500 mt-2 text-xs uppercase font-mono tracking-widest'>Technologies and tools I work with</p>
                 </div>
             </AnimatedSection>
 
@@ -91,14 +92,14 @@ const handleViewChange = (mode) => {
                             key={cat}
                             type="button"
                             onClick={() => setTechCategory(cat)}
-                            className={`px-3.5 py-1.5 rounded text-xs font-code-inline transition-all cursor-pointer flex items-center gap-1.5 ${
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
                                 isActive
-                                    ? 'bg-surface-bright text-primary-fixed-dim border border-outline-variant/50 box-glow-cyan font-semibold shadow-[0_0_12px_rgba(0,219,233,0.15)]'
-                                    : 'bg-surface-container/80 text-on-surface-variant hover:text-on-surface hover:border-outline-variant/50 border border-outline-variant/30'
+                                    ? 'bg-white text-black font-semibold border border-white shadow-[0_0_15px_rgba(255,255,255,0.12)]'
+                                    : 'bg-zinc-900/80 text-zinc-400 hover:text-white hover:border-zinc-700 border border-zinc-800'
                             }`}
                         >
                             <span>{cat}</span>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded ${isActive ? 'bg-primary-fixed-dim/20 text-primary-fixed-dim' : 'bg-surface-container-high text-on-surface-variant/70'}`}>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded ${isActive ? 'bg-black/15 text-black font-bold' : 'bg-zinc-800 text-zinc-400'}`}>
                                 {count}
                             </span>
                         </button>
@@ -118,13 +119,13 @@ const handleViewChange = (mode) => {
             </div>
 
             {/* Running Skill Marquee Ribbon */}
-            <div className="mt-12 overflow-hidden border-y border-outline-variant/20 py-3 bg-surface-container-low/30 relative">
-                <div className="flex w-max animate-marquee gap-8 font-code-inline text-xs text-on-surface-variant/80 uppercase tracking-widest select-none">
+            <div className="mt-12 overflow-hidden border-y border-zinc-800/80 py-3 bg-zinc-950/40 relative">
+                <div className="flex w-max animate-marquee gap-8 font-mono text-xs text-zinc-400 uppercase tracking-widest select-none">
                     {techStack.concat(techStack).map((tech, idx) => (
                         <span key={`${tech.title}-${idx}`} className="flex items-center gap-3">
-                            <span className="text-primary-fixed-dim font-bold">&bull;</span>
-                            <span className="text-on-surface font-semibold hover:text-primary-fixed-dim transition-colors">{tech.title}</span>
-                            <span className="text-[10px] text-primary-fixed-dim/60">[{tech.category}]</span>
+                            <span className="text-zinc-600 font-bold">&bull;</span>
+                            <span className="text-zinc-300 font-medium hover:text-white transition-colors">{tech.title}</span>
+                            <span className="text-[10px] text-zinc-500">[{tech.category}]</span>
                         </span>
                     ))}
                 </div>
@@ -135,20 +136,20 @@ const handleViewChange = (mode) => {
         <section id='projects' className='py-24 fade-in-up visible'>
             <div className='flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-6'>
                 <div>
-                    <h2 className='text-3xl md:text-4xl font-bold text-on-background mb-2'>System <span className='text-primary-fixed-dim'>Outputs</span></h2>
-                    <p className='text-on-surface-variant'>Deployed projects and verified certifications.</p>
+                    <h2 className='text-3xl md:text-4xl font-bold text-white mb-2'>System <span className='text-zinc-400'>Outputs</span></h2>
+                    <p className='text-zinc-400'>Deployed projects and verified certifications.</p>
                 </div>
                 {/* Tabs */}
-                <div className='flex bg-surface-container rounded-lg p-1 border border-outline-variant/30 w-full md:w-auto'>
+                <div className='flex bg-zinc-900/80 rounded-lg p-1 border border-zinc-800 w-full md:w-auto'>
                     <button 
                         onClick={() => setTitle('Projects')} 
-                        className={`flex-1 md:flex-none px-6 py-2 rounded text-sm font-semibold transition-colors cursor-pointer ${title === 'Projects' ? 'bg-surface-bright text-primary-fixed-dim shadow-sm border border-outline-variant/50' : 'text-on-surface-variant hover:text-on-surface'}`}
+                        className={`flex-1 md:flex-none px-6 py-2 rounded text-sm font-semibold transition-colors cursor-pointer ${title === 'Projects' ? 'bg-white text-black shadow-sm' : 'text-zinc-400 hover:text-white'}`}
                     >
                         Projects
                     </button>
                     <button 
                         onClick={() => setTitle('Certifications')} 
-                        className={`flex-1 md:flex-none px-6 py-2 rounded text-sm font-semibold transition-colors cursor-pointer ${title === 'Certifications' ? 'bg-surface-bright text-primary-fixed-dim shadow-sm border border-outline-variant/50' : 'text-on-surface-variant hover:text-on-surface'}`}
+                        className={`flex-1 md:flex-none px-6 py-2 rounded text-sm font-semibold transition-colors cursor-pointer ${title === 'Certifications' ? 'bg-white text-black shadow-sm' : 'text-zinc-400 hover:text-white'}`}
                     >
                         Certifications
                     </button>
@@ -157,23 +158,23 @@ const handleViewChange = (mode) => {
 
             {/* View Mode Switcher (when Projects tab is active) */}
             {title === 'Projects' && (
-                <div className='flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-outline-variant/30'>
-                    <div className='flex items-center gap-2 text-xs font-code-inline text-on-surface-variant'>
-                        <span className='text-primary-fixed-dim'>&gt;</span>
+                <div className='flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-zinc-800/80'>
+                    <div className='flex items-center gap-2 text-xs font-mono text-zinc-500'>
+                        <span className='text-zinc-400'>&gt;</span>
                         <span className='uppercase tracking-wider'>Display Mode:</span>
-                        <span className='text-on-surface font-semibold'>
+                        <span className='text-zinc-200 font-medium'>
                             {viewMode === 'rotate' ? '3D Revolving Deck' : 'Card Grid'}
                         </span>
                     </div>
 
-                    <div className='flex bg-surface-container rounded-lg p-1 border border-outline-variant/30 text-xs font-code-inline'>
+                    <div className='flex bg-zinc-900/80 rounded-lg p-1 border border-zinc-800 text-xs font-mono'>
                         <button
                             type="button"
                             onClick={() => handleViewChange('rotate')}
                             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded transition-all cursor-pointer ${
                                 viewMode === 'rotate'
-                                    ? 'bg-surface-bright text-primary-fixed-dim border border-outline-variant/50 box-glow-cyan font-semibold'
-                                    : 'text-on-surface-variant hover:text-on-surface'
+                                    ? 'bg-white text-black font-semibold shadow-[0_0_10px_rgba(255,255,255,0.1)]'
+                                    : 'text-zinc-400 hover:text-white'
                             }`}
                             title="3D Rotating Showcase"
                         >
@@ -186,8 +187,8 @@ const handleViewChange = (mode) => {
                             onClick={() => handleViewChange('grid')}
                             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded transition-all cursor-pointer ${
                                 viewMode === 'grid'
-                                    ? 'bg-surface-bright text-primary-fixed-dim border border-outline-variant/50 box-glow-cyan font-semibold'
-                                    : 'text-on-surface-variant hover:text-on-surface'
+                                    ? 'bg-white text-black font-semibold shadow-[0_0_10px_rgba(255,255,255,0.1)]'
+                                    : 'text-zinc-400 hover:text-white'
                             }`}
                             title="List of Cards / Classic Grid"
                         >
