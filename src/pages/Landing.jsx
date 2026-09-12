@@ -1,19 +1,33 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import ParticleField from '../components/ParticleField.jsx'
 
+// Kept in sync with Portfolio's own fade-in duration, so the handoff reads as
+// one continuous motion rather than two unrelated animations.
+const TRANSITION_MS = 800
+
 /**
  * Landing
  * Standalone hero-only entry page (antigravity-inspired particle field that
- * scatters on cursor movement). Purely a gateway — the "Enter" action hands
- * off to the full portfolio.
+ * scatters on cursor movement). Purely a gateway — the "Enter" action fades
+ * this out before handing off to the full portfolio.
  */
 export default function Landing() {
     const navigate = useNavigate()
-    const enterPortfolio = () => navigate('/portfolio')
+    const [leaving, setLeaving] = useState(false)
+
+    const enterPortfolio = () => {
+        if (leaving) return
+        setLeaving(true)
+        setTimeout(() => navigate('/portfolio'), TRANSITION_MS)
+    }
 
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-background flex flex-col items-center justify-center px-[var(--spacing-margin-mobile)] md:px-[var(--spacing-margin-desktop)] text-center">
+        <div
+            className={`relative min-h-screen w-full overflow-hidden bg-background flex flex-col items-center justify-center px-[var(--spacing-margin-mobile)] md:px-[var(--spacing-margin-desktop)] text-center transition-opacity ease-in-out ${leaving ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+            style={{ transitionDuration: `${TRANSITION_MS}ms` }}
+        >
             {/* Ambient glows, matching the Cyber-Noir theme */}
             <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-primary-fixed-dim/10 blur-3xl rounded-full pointer-events-none" />
             <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-secondary-container/20 blur-3xl rounded-full pointer-events-none" />
@@ -29,10 +43,6 @@ export default function Landing() {
             />
 
             <div className="relative z-10 flex flex-col items-center gap-6 max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed-dim/10 text-primary-fixed-dim text-sm rounded border border-primary-fixed-dim/20 font-mono">
-                    <span className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-pulse box-glow-cyan" />
-                    Portfolio online
-                </div>
 
                 <h1 className="text-5xl md:text-7xl font-bold text-on-background leading-tight">
                     Hi, I'm <span className="text-primary-fixed-dim text-glow-cyan">Miq</span>

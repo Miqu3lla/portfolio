@@ -5,71 +5,64 @@ const NEAR_COLOR = [125, 244, 255]
 const FAR_COLOR = [87, 27, 193]
 const SPARK_COLOR = [255, 255, 255]
 
-const BASE_SPIN = 0.035 // rad/s, slow enough to read as drift rather than rotation
-const FIXED_TILT = 0.35 // rad, constant so the cloud reads as a sphere without swaying
+const BASE_SPIN = 0.035 // rad/s idle drift (slow, so it reads as drift not spin)
+const FIXED_TILT = 0.35 // rad, constant tilt so the cloud reads as a sphere
 const COS_TILT = Math.cos(FIXED_TILT)
 const SIN_TILT = Math.sin(FIXED_TILT)
 
-// The cursor works on the particles around it rather than dragging the whole
-// cloud: they shove away from it while it moves, and settle back in toward it
-// once it stops. Only the region it's over reacts, so the field never reads as
-// one rigid thing sliding around.
-const INFLUENCE = 320 // px, how far the cursor's reach extends
-const REPEL = 90 // px, furthest a particle is driven out while the cursor moves
-const ATTRACT = 34 // px, how far it creeps back in toward a resting cursor
-const PUSH_EASE_MIN = 0.04 // each particle gives and recovers at its own rate
+// Local cursor field: particles near the cursor shove away while it moves,
+// and settle back toward it at rest — only the region it's over reacts.
+const INFLUENCE = 320 // px reach of the field
+const REPEL = 90 // px pushed out while moving
+const ATTRACT = 34 // px pulled in at rest
+const PUSH_EASE_MIN = 0.04 // each particle gives/recovers at its own rate
 const PUSH_EASE_RANGE = 0.08
-// On top of that, every particle leans toward the cursor from any distance,
-// each closing its own fraction of the gap. Since the pull scales with distance
-// and the shove above doesn't, the shove always wins up close: they crowd
-// toward the cursor but can't land on it.
+
+// On top of that, every particle also leans toward the cursor from any
+// distance. The pull scales with distance and the shove doesn't, so up close
+// the shove always wins — particles crowd the cursor but can't land on it.
 const FOLLOW_MIN = 0.05
 const FOLLOW_RANGE = 0.17
-const FOLLOW_CAP = 120 // px, so far-off particles drift over rather than lunge
-const MAX_CLOSE = 0.8 // most of the gap a particle may ever close, so it never crosses
-// The shove flips on far less speed than the global spread needs, so ordinary
-// cursor movement drives particles off instead of only a fast flick.
-const MOTION_GAIN = 3
+const FOLLOW_CAP = 120 // px, caps the lean so far-off particles drift, not lunge
+const MAX_CLOSE = 0.8 // max fraction of the gap a particle may close, so it never crosses
 
-const TICK = 3.2 // px, base length of each particle's mark
+const MOTION_GAIN = 3 // shove kicks in at far less speed than the spread needs
+
+const TICK = 3.2 // px, base mark length
 const TICK_SPREAD = 2.6 // px, extra length at full pointer energy
 
-// Idle motion: every particle eases between its own near and far radius on its
-// own clock, so they drift toward and away from the cursor independently
-// instead of the cloud breathing as one body.
-const NEAR_MIN = 0.22 // closest approach, as a fraction of the cloud radius
+// Idle motion: each particle eases between its own near/far radius on its own
+// clock, so they drift toward and away from the cursor independently.
+const NEAR_MIN = 0.22 // closest approach, fraction of cloud radius
 const NEAR_RANGE = 0.28
-const TRAVEL_MIN = 0.3 // how far a particle covers between its near and far ends
+const TRAVEL_MIN = 0.3 // how far a particle travels between near and far
 const TRAVEL_RANGE = 0.42
-const BREATH_MIN = 0.18 // rad/s, a ~35s round trip
-const BREATH_RANGE = 0.5 // ...down to ~9s for the quickest particles
-const EASE_MIN = 0.6 // curve shape: below 1 lingers out far, above 1 lingers in close
+const BREATH_MIN = 0.18 // rad/s, ~35s round trip down to ~9s at max
+const BREATH_RANGE = 0.5
+const EASE_MIN = 0.6 // curve shape: <1 lingers far, >1 lingers close
 const EASE_RANGE = 1.2
 
-const SPEED_REF = 1600 // pointer speed (px/s) that counts as full energy
-const ENERGY_RISE = 0.16 // spreads open as the cursor moves
-const ENERGY_FALL = 0.035 // settles back slowly once it stops
+const SPEED_REF = 1600 // px/s pointer speed counted as full energy
+const ENERGY_RISE = 0.16 // opens fast on movement
+const ENERGY_FALL = 0.035 // settles slowly at rest
 const IDLE_AFTER = 90 // ms without a pointermove before energy decays
 
-// Particles are drawn in batches keyed by (depth step, size tier). Everything
-// in a batch shares one color and one stroke width, so a batch costs one
-// canvas state change and one stroke instead of one per particle.
+// Particles draw in batches by (depth step, size tier) — one color/width per
+// batch instead of per particle, so a batch costs one canvas call, not 420.
 const DEPTH_STEPS = 24
 const SIZE_TIERS = 5
 const MIN_SIZE = 0.9
 const MAX_SIZE = 3
-// Depth is normalized over this multiple of the base radius: just past the
-// furthest any particle's far radius reaches. Without the headroom the
-// outermost ones clamp onto the end steps and pick up a stroke width that
-// doesn't match their perspective.
+// Depth is normalized over this multiple of the radius — just past the
+// furthest any particle reaches, so nothing clamps onto the end steps.
 const EXTENT = 1.25
 const SPARK_AT = 0.78 // depth past which a particle burns white (~12 of them)
 
 const lerp = (a, b, t) => a + (b - a) * t
 const mixColor = (c1, c2, t) => c1.map((v, i) => Math.round(lerp(v, c2[i], t)))
 
-// Both built once at module load, so the draw loop never allocates a color
-// string or a size, and the canvas only ever sees DEPTH_STEPS distinct colors.
+// Built once at load: the draw loop never allocates a color string or size,
+// and the canvas only ever sees DEPTH_STEPS distinct colors.
 const COLOR_LUT = Array.from({ length: DEPTH_STEPS }, (_, i) => {
     const depth = i / (DEPTH_STEPS - 1)
     const [r, g, b] = depth > SPARK_AT ? SPARK_COLOR : mixColor(FAR_COLOR, NEAR_COLOR, depth)
@@ -120,12 +113,10 @@ export default function ParticleField({ className = '' }) {
         let centerY = 0
 
         // Reused every frame so the draw loop allocates nothing: one bin per
-        // (depth step, size tier), each holding flat x1,y1,x2,y2 runs.
+        // (depth step, size tier), each a flat run of x1,y1,x2,y2 quads.
         const bins = Array.from({ length: DEPTH_STEPS * SIZE_TIERS }, () => [])
-        // Perspective scale depends only on depth, so each step's is known up front
-        const scaleLut = new Float32Array(DEPTH_STEPS)
-        // project() writes here instead of returning a fresh object per particle
-        const scratch = { x: 0, y: 0, scale: 1, depth: 0 }
+        const scaleLut = new Float32Array(DEPTH_STEPS) // perspective scale by depth step
+        const scratch = { x: 0, y: 0, scale: 1, depth: 0 } // project() writes here, no per-particle allocation
 
         const makeParticles = () => {
             const count = reducedMotion ? 120 : 420
@@ -136,21 +127,18 @@ export default function ParticleField({ className = '' }) {
                     ...p,
                     tier,
                     size: SIZE_LUT[tier],
-                    // its own stretch of radius, travelled on its own clock with
-                    // its own curve — no two particles approach the cursor alike
+                    // its own radius range, clock, and curve — no two approach alike
                     near,
                     far: near + TRAVEL_MIN + Math.random() * TRAVEL_RANGE,
                     breathSpeed: BREATH_MIN + Math.random() * BREATH_RANGE,
                     breathPhase: Math.random() * Math.PI * 2,
                     ease: EASE_MIN + Math.random() * EASE_RANGE,
-                    // how far the cursor currently has this one displaced, and
-                    // how quickly it gives and recovers
+                    // current cursor displacement, and how fast it gives/recovers
                     ox: 0,
                     oy: 0,
                     pushEase: PUSH_EASE_MIN + Math.random() * PUSH_EASE_RANGE,
                     follow: FOLLOW_MIN + Math.random() * FOLLOW_RANGE,
-                    // per-particle rotation offset, so the cloud shimmers rather
-                    // than turning as one rigid body
+                    // rotation offset per particle, so the cloud shimmers rather than turns as one body
                     drift: Math.random() * Math.PI * 2,
                     driftSpeed: (Math.random() - 0.5) * 0.08,
                 }
@@ -165,8 +153,7 @@ export default function ParticleField({ className = '' }) {
             canvas.width = width * dpr
             canvas.height = height * dpr
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-            // sized off the longest edge so the cloud fills the whole page
-            radius = Math.max(width, height) * 0.58
+            radius = Math.max(width, height) * 0.58 // sized off the long edge so the cloud fills the page
             focal = radius * 1.8
             centerX = width / 2
             centerY = height / 2
@@ -199,8 +186,8 @@ export default function ParticleField({ className = '' }) {
             pointer.speed = 0
         }
 
-        // project a unit-sphere point into 2D screen space; `shell` is how far
-        // out from the cloud's center it currently sits, as a fraction of radius
+        // Projects a unit-sphere point into 2D; `shell` is its current distance
+        // from the cloud's center, as a fraction of radius.
         const project = (p, rotY, shell) => {
             const r = radius * shell
             const x0 = p.x * r
@@ -219,8 +206,7 @@ export default function ParticleField({ className = '' }) {
             scratch.x = centerX + x1 * scale
             scratch.y = centerY + y2 * scale
             scratch.scale = scale
-            // 0 = far side, 1 = near side: z2 grows away from the viewer, so it
-            // has to be flipped, otherwise near particles get the far shading
+            // z2 grows away from the viewer, so it's flipped here: 0 = far, 1 = near
             scratch.depth = (radius * EXTENT - z2) / (2 * radius * EXTENT)
             return scratch
         }
@@ -240,8 +226,7 @@ export default function ParticleField({ className = '' }) {
 
             rotY += BASE_SPIN * dt
 
-            // while the cursor moves it drives particles off; at rest it draws
-            // them in. Positive shoves away, negative pulls toward.
+            // reaction: positive shoves away (moving), negative pulls in (resting)
             const motion = Math.min(1, energy * MOTION_GAIN)
             const reaction = motion * REPEL - (1 - motion) * ATTRACT
 
@@ -252,15 +237,12 @@ export default function ParticleField({ className = '' }) {
 
             for (const p of particles) {
                 p.drift += p.driftSpeed * dt
-                // travel between this particle's own near and far radius; the
-                // exponent skews where in the trip it spends its time
+                // travel between this particle's own near/far radius; `ease` skews where it lingers
                 const wave = 0.5 + 0.5 * Math.sin(seconds * p.breathSpeed + p.breathPhase)
                 const shell = p.near + (p.far - p.near) * Math.pow(wave, p.ease)
                 const cur = project(p, rotY + p.drift, shell)
 
-                // Displace by the cursor's local field, strongest right under it
-                // and gone past INFLUENCE, measured from the undisplaced
-                // position so the offset can't feed back on itself.
+                // cursor displacement: measured from the undisplaced position so it can't feed back on itself
                 let targetOx = 0
                 let targetOy = 0
                 if (pointer.seen) {
@@ -268,15 +250,10 @@ export default function ParticleField({ className = '' }) {
                     const cdy = cur.y - pointer.y
                     const cdist = Math.sqrt(cdx * cdx + cdy * cdy)
                     if (cdist > 0.001) {
-                        // leans toward the cursor from anywhere on the page...
-                        const pull = Math.min(cdist * p.follow, FOLLOW_CAP)
-                        // ...but the local field still holds it off up close
-                        const falloff = cdist < INFLUENCE ? 1 - cdist / INFLUENCE : 0
+                        const pull = Math.min(cdist * p.follow, FOLLOW_CAP) // leans in from anywhere
+                        const falloff = cdist < INFLUENCE ? 1 - cdist / INFLUENCE : 0 // local shove, up close only
                         const shove = falloff * falloff * reaction - pull
-                        // never let it close the whole gap: at rest the pull and
-                        // the inward shove together would otherwise carry the
-                        // nearest particles straight through the cursor
-                        const step = Math.max(shove, -cdist * MAX_CLOSE) / cdist
+                        const step = Math.max(shove, -cdist * MAX_CLOSE) / cdist // never fully closes the gap
                         targetOx = cdx * step
                         targetOy = cdy * step
                     }
@@ -286,8 +263,7 @@ export default function ParticleField({ className = '' }) {
                 const px = cur.x + p.ox
                 const py = cur.y + p.oy
 
-                // each particle is a short mark pointing away from the center,
-                // its length fixed per frame so movement never smears
+                // a short mark pointing away from center, fixed length per frame so movement never smears
                 const dx = px - centerX
                 const dy = py - centerY
                 const dist = Math.sqrt(dx * dx + dy * dy)
@@ -329,8 +305,7 @@ export default function ParticleField({ className = '' }) {
             window.addEventListener('pointerleave', onPointerLeave)
             rafId = requestAnimationFrame(draw)
         } else {
-            // Static rendering: one still frame with every particle parked
-            // midway through its travel, no drift or spread
+            // Static: one still frame, each particle parked mid-travel, no drift or spread
             ctx.clearRect(0, 0, width, height)
             for (const p of particles) {
                 const cur = project(p, 0, (p.near + p.far) / 2)
