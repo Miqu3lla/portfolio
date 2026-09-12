@@ -22,28 +22,29 @@ export default function CyberBackground() {
         let height = 0;
         let particles = [];
 
-        // Theme palette colors
-        const COLOR_CYAN = 'rgba(0, 219, 233, ';
-        const COLOR_VIOLET = 'rgba(208, 188, 255, ';
+        // Monochrome palette colors
+        const COLOR_WHITE = 'rgba(255, 255, 255, ';
+        const COLOR_SILVER = 'rgba(228, 228, 231, ';
 
         const initParticles = () => {
-            // Keep count low (35-50) for a subtle, tasteful constellation
+            // Keep count low (35-48) for a subtle, tasteful constellation
             const count = reducedMotion ? 20 : Math.min(48, Math.floor((width * height) / 30000));
             particles = [];
 
             for (let i = 0; i < count; i++) {
-                const isViolet = Math.random() < 0.28;
+                const isBright = Math.random() < 0.35;
                 particles.push({
                     x: Math.random() * width,
                     y: Math.random() * height,
                     vx: (Math.random() - 0.5) * 0.28,
                     vy: (Math.random() - 0.5) * 0.28,
                     radius: 1 + Math.random() * 1.3,
-                    colorPrefix: isViolet ? COLOR_VIOLET : COLOR_CYAN,
-                    alpha: 0.2 + Math.random() * 0.35,
+                    colorPrefix: isBright ? COLOR_WHITE : COLOR_SILVER,
+                    alpha: 0.15 + Math.random() * 0.3,
                 });
             }
         };
+
 
         const resize = () => {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);

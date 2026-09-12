@@ -30,18 +30,18 @@ export default function ParticleField({ className = '' }) {
         // Shockwave ripples spawned on click
         const ripples = [];
 
-        // Colors strictly adhering to the portfolio's palette
-        const COLOR_CYAN = 'rgba(0, 219, 233, ';
-        const COLOR_CYAN_LIGHT = 'rgba(125, 244, 255, ';
-        const COLOR_VIOLET = 'rgba(208, 188, 255, ';
+        // Monochrome Starlight palette
         const COLOR_WHITE = 'rgba(255, 255, 255, ';
+        const COLOR_SILVER = 'rgba(228, 228, 231, ';
+        const COLOR_MUTED = 'rgba(161, 161, 170, ';
 
         const particlePalette = [
-            { r: 0, g: 219, b: 233 },    // Cyan
-            { r: 125, g: 244, b: 255 },  // Light Cyan
-            { r: 208, g: 188, b: 255 },  // Soft Violet
-            { r: 255, g: 255, b: 255 },  // Pure Ice Star
+            { r: 255, g: 255, b: 255 },  // Pure White Star
+            { r: 244, g: 244, b: 245 },  // Bright Silver (zinc-100)
+            { r: 212, g: 212, b: 216 },  // Platinum (zinc-300)
+            { r: 161, g: 161, b: 170 },  // Slate Silver (zinc-400)
         ];
+
 
         let particles = [];
 
@@ -136,7 +136,7 @@ export default function ParticleField({ className = '' }) {
                 // Shockwave ring
                 ctx.beginPath();
                 ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
-                ctx.strokeStyle = `${COLOR_CYAN}${Math.max(0, rip.opacity * 0.6)})`;
+                ctx.strokeStyle = `${COLOR_WHITE}${Math.max(0, rip.opacity * 0.45)})`;
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
 
@@ -171,11 +171,11 @@ export default function ParticleField({ className = '' }) {
 
                     if (distSq < maxDistanceSq) {
                         const dist = Math.sqrt(distSq);
-                        const alpha = (1 - dist / maxDistance) * 0.18;
+                        const alpha = (1 - dist / maxDistance) * 0.16;
                         ctx.beginPath();
                         ctx.moveTo(p1.x, p1.y);
                         ctx.lineTo(p2.x, p2.y);
-                        ctx.strokeStyle = `${COLOR_CYAN}${alpha})`;
+                        ctx.strokeStyle = `${COLOR_SILVER}${alpha})`;
                         ctx.lineWidth = 0.75;
                         ctx.stroke();
                     }
@@ -187,11 +187,11 @@ export default function ParticleField({ className = '' }) {
                     const cdy = p1.y - pointer.y;
                     const cdist = Math.sqrt(cdx * cdx + cdy * cdy);
                     if (cdist < pointer.radius) {
-                        const calpha = (1 - cdist / pointer.radius) * 0.35;
+                        const calpha = (1 - cdist / pointer.radius) * 0.3;
                         ctx.beginPath();
                         ctx.moveTo(pointer.x, pointer.y);
                         ctx.lineTo(p1.x, p1.y);
-                        ctx.strokeStyle = `${COLOR_CYAN_LIGHT}${calpha})`;
+                        ctx.strokeStyle = `${COLOR_WHITE}${calpha})`;
                         ctx.lineWidth = 1;
                         ctx.stroke();
 
