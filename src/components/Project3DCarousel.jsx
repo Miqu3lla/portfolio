@@ -88,17 +88,17 @@ export default function Project3DCarousel({ projects = [] }) {
             aria-roledescription="carousel"
         >
             {/* HUD Status Bar */}
-            <div className="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 px-4 py-2 mb-6 border-y border-outline-variant/30 bg-surface-container-low/40 backdrop-blur-sm rounded font-code-inline text-xs">
+            <div className="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 px-4 py-2 mb-6 border-y border-zinc-800/80 bg-zinc-950/60 backdrop-blur-md rounded-lg font-mono text-xs">
                 <div className="flex items-center gap-2">
-                    <span className={`inline-block w-2 h-2 rounded-full ${isAutoPlay && !isHovered ? 'bg-primary-fixed-dim animate-pulse shadow-[0_0_8px_#00dbe9]' : 'bg-outline-variant'}`} />
-                    <span className="text-on-surface-variant uppercase tracking-wider">
+                    <span className={`inline-block w-2 h-2 rounded-full ${isAutoPlay && !isHovered ? 'bg-white animate-pulse shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-zinc-700'}`} />
+                    <span className="text-zinc-400 uppercase tracking-wider">
                         {isAutoPlay ? (isHovered ? 'STREAM PAUSED (HOVER)' : '3D ROTATION: ACTIVE') : 'ROTATION: MANUAL'}
                     </span>
                 </div>
-                <div className="text-primary-fixed-dim font-bold tracking-widest">
+                <div className="text-white font-semibold tracking-widest">
                     SYS.PROJ // [ {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')} ]
                 </div>
-                <div className="hidden sm:flex items-center gap-2 text-on-surface-variant/70 text-[11px]">
+                <div className="hidden sm:flex items-center gap-2 text-zinc-500 text-[11px]">
                     <span>USE ARROWS / DRAG / CLICK CARDS</span>
                 </div>
             </div>
@@ -149,14 +149,14 @@ export default function Project3DCarousel({ projects = [] }) {
                             aria-hidden={!isCenter}
                         >
                             <Projects 
-                                title={project.title}
-                                description={project.description}
-                                image={project.image}
-                                liveDemoLink={project.liveDemoLink}
-                                githubLink={project.githubLink}
-                                stack={project.stack}
+                                title={project.title} 
+                                description={project.description} 
+                                image={project.image} 
+                                liveDemoLink={project.liveDemoLink} 
+                                githubLink={project.githubLink} 
+                                stack={project.stack} 
                                 isFeatured={isCenter}
-                                className={isCenter ? 'ring-1 ring-primary-fixed-dim/40' : ''}
+                                className={isCenter ? 'ring-1 ring-white/50 shadow-[0_0_30px_rgba(255,255,255,0.08)]' : ''}
                             />
                         </div>
                     );
@@ -172,10 +172,10 @@ export default function Project3DCarousel({ projects = [] }) {
                         type="button"
                         onClick={prevSlide}
                         aria-label="Previous Project"
-                        className="px-4 py-2.5 rounded bg-surface-container border border-outline-variant/50 hover:border-primary-fixed-dim hover:text-primary-fixed-dim text-on-surface text-sm font-semibold transition-all duration-300 box-glow-cyan flex items-center gap-2 cursor-pointer active:scale-95"
+                        className="px-4 py-2.5 rounded-lg bg-zinc-900/80 border border-zinc-800 hover:border-zinc-600 hover:text-white text-zinc-300 text-sm font-semibold transition-all duration-300 flex items-center gap-2 cursor-pointer active:scale-95"
                     >
                         <Icon icon="mdi:chevron-left" className="text-xl" />
-                        <span className="hidden sm:inline font-code-inline text-xs">PREV</span>
+                        <span className="hidden sm:inline font-mono text-xs">PREV</span>
                     </button>
 
                     {/* Auto-play Toggle */}
@@ -183,14 +183,14 @@ export default function Project3DCarousel({ projects = [] }) {
                         type="button"
                         onClick={() => setIsAutoPlay((prev) => !prev)}
                         aria-label={isAutoPlay ? "Pause 3D rotation" : "Start 3D rotation"}
-                        className={`px-4 py-2.5 rounded border text-sm font-semibold transition-all duration-300 flex items-center gap-2 cursor-pointer active:scale-95 ${
+                        className={`px-4 py-2.5 rounded-lg border text-sm font-semibold transition-all duration-300 flex items-center gap-2 cursor-pointer active:scale-95 ${
                             isAutoPlay 
-                                ? 'bg-primary-fixed-dim/15 border-primary-fixed-dim/50 text-primary-fixed-dim box-glow-cyan' 
-                                : 'bg-surface-container border-outline-variant/40 text-on-surface-variant hover:text-on-surface'
+                                ? 'bg-white text-black border-white shadow-[0_0_15px_rgba(255,255,255,0.12)]' 
+                                : 'bg-zinc-900/80 border-zinc-800 text-zinc-400 hover:text-white'
                         }`}
                     >
                         <Icon icon={isAutoPlay ? "mdi:pause" : "mdi:play"} className="text-lg" />
-                        <span className="font-code-inline text-xs">{isAutoPlay ? "PAUSE ROTATION" : "AUTO-ROTATE"}</span>
+                        <span className="font-mono text-xs">{isAutoPlay ? "PAUSE ROTATION" : "AUTO-ROTATE"}</span>
                     </button>
 
                     {/* Next Button */}
@@ -198,9 +198,9 @@ export default function Project3DCarousel({ projects = [] }) {
                         type="button"
                         onClick={nextSlide}
                         aria-label="Next Project"
-                        className="px-4 py-2.5 rounded bg-surface-container border border-outline-variant/50 hover:border-primary-fixed-dim hover:text-primary-fixed-dim text-on-surface text-sm font-semibold transition-all duration-300 box-glow-cyan flex items-center gap-2 cursor-pointer active:scale-95"
+                        className="px-4 py-2.5 rounded-lg bg-zinc-900/80 border border-zinc-800 hover:border-zinc-600 hover:text-white text-zinc-300 text-sm font-semibold transition-all duration-300 flex items-center gap-2 cursor-pointer active:scale-95"
                     >
-                        <span className="hidden sm:inline font-code-inline text-xs">NEXT</span>
+                        <span className="hidden sm:inline font-mono text-xs">NEXT</span>
                         <Icon icon="mdi:chevron-right" className="text-xl" />
                     </button>
                 </div>
@@ -215,19 +215,19 @@ export default function Project3DCarousel({ projects = [] }) {
                             aria-label={`Jump to project ${idx + 1}: ${proj.title}`}
                             className={`transition-all duration-300 rounded-full cursor-pointer ${
                                 activeIndex === idx 
-                                    ? 'w-8 h-2.5 bg-primary-fixed-dim box-glow-cyan' 
-                                    : 'w-2.5 h-2.5 bg-surface-variant hover:bg-on-surface-variant/50'
+                                    ? 'w-8 h-2 bg-white shadow-[0_0_10px_rgba(255,255,255,0.6)]' 
+                                    : 'w-2 h-2 bg-zinc-800 hover:bg-zinc-600'
                             }`}
                         />
                     ))}
                 </div>
 
                 {/* Active Project Meta Preview */}
-                <div className="text-center font-code-inline text-xs text-on-surface-variant flex items-center gap-2">
-                    <span className="text-primary-fixed-dim">&gt;</span>
-                    <span className="text-on-surface font-semibold">{activeProject?.title}</span>
-                    <span className="opacity-50">|</span>
-                    <span className="opacity-75">{activeProject?.stack?.slice(0, 3).join(', ')}</span>
+                <div className="text-center font-mono text-xs text-zinc-400 flex items-center gap-2">
+                    <span className="text-zinc-500">&gt;</span>
+                    <span className="text-white font-medium">{activeProject?.title}</span>
+                    <span className="text-zinc-700">|</span>
+                    <span className="text-zinc-500">{activeProject?.stack?.slice(0, 3).join(', ')}</span>
                 </div>
             </div>
         </div>
