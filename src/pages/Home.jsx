@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import { Icon } from '@iconify/react'
+import Hero from '../components/Hero.jsx'
 import StackCard from '../components/StackCard.jsx'
 import Projects from '../components/Projects.jsx'
 import Project3DCarousel from '../components/Project3DCarousel.jsx'
@@ -25,61 +26,16 @@ const handleViewChange = (mode) => {
     localStorage.setItem('portfolio_projects_view', mode);
 };
 
-
-
     return (
         <main className=''>
         {/* ===== HERO SECTION ===== */}
-        <section id='home' className='min-h-[80vh] flex flex-col-reverse md:flex-row items-center justify-between gap-[var(--spacing-gutter)] py-12 md:py-24 fade-in-up visible'>
-            {/* Left: Content */}
-            <div className='flex-1 flex flex-col gap-6 w-full text-center md:text-left items-center md:items-start'>
-                <div className='inline-block px-3 py-1 bg-primary-fixed-dim/10 text-primary-fixed-dim text-sm rounded border border-primary-fixed-dim/20 w-max mb-4'>
-                    <span className='mr-2 font-mono'>&gt;</span> <span className="font-mono">System initialized.</span>
-                </div>
-                <h1 className='text-5xl md:text-6xl lg:text-7xl font-bold text-on-background'>
-                    Hi, I'm <br/>
-                    <span className='text-primary-fixed-dim text-glow-cyan'>Miq</span>
-                </h1>
-                <p className='text-lg md:text-xl text-on-surface-variant max-w-xl'>
-                    Backend-Focused Full Stack Developer. I enjoy building reliable and scalable web applications, with a strong interest in backend architecture, API design, caching, validation, and distributed systems. I'm constantly learning modern technologies and enjoy understanding not just how to build software, but why it works.
-                </p>
-                <div className='flex flex-wrap justify-center md:justify-start gap-4 mt-8'>
-                    <a href="https://github.com/Miqu3lla" target="_blank" rel="noreferrer" className='bg-primary-fixed-dim text-black font-semibold text-sm px-8 py-3 rounded hover:bg-primary-fixed transition-colors box-glow-cyan flex items-center gap-2'>
-                        <Icon icon='mdi:github' className='text-xl' /> GitHub
-                    </a>
-                    <a href="/resume.pdf" download className='bg-transparent border border-secondary-container text-secondary-fixed hover:bg-secondary-container/10 font-semibold text-sm px-8 py-3 rounded transition-all box-glow-violet flex items-center gap-2'>
-                        <Icon icon='mdi:download' className='text-xl' /> View Resume
-                    </a>
-                </div>
-                <div className='flex justify-center md:justify-start gap-6 mt-12 text-on-surface-variant'>
-                    <a href='https://www.linkedin.com/in/javier-jaypee-722999383/' target="_blank" rel="noreferrer" className='hover:text-primary-fixed-dim transition-colors text-3xl'>
-                        <Icon icon='mdi:linkedin' />
-                    </a>
-                    <a href='mailto:your.email@example.com' className='hover:text-primary-fixed-dim transition-colors text-3xl'>
-                        <Icon icon='mdi:email' />
-                    </a>
-                </div>
-            </div>
-            {/* Right: Profile Image in Cyber Frame */}
-            <div className='flex-1 w-full max-w-md md:max-w-none relative flex justify-center items-center mb-12 md:mb-0'>
-                <div className='absolute inset-0 bg-primary-fixed-dim/5 rounded-full blur-3xl animate-pulse-slow'></div>
-                <div className='relative w-full aspect-square max-w-[400px] animate-float glass-panel rounded-xl overflow-hidden p-2'>
-                    <img src={'/myself.png'} alt="Profile Picture" className='w-full h-full object-cover rounded-lg border border-outline-variant/50 opacity-90' />
-                    {/* Decorative HUD elements */}
-                    <div className='absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-primary-fixed-dim/50'></div>
-                    <div className='absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-primary-fixed-dim/50'></div>
-                </div>
-            </div>
-        </section>
+        <Hero />
+
 
         {/* ===== TECH STACK SECTION ===== */}
         <section id='tech-stack' className='py-16 fade-in-up visible relative'>
             <AnimatedSection animation="fadeUp">
                 <div className='mb-8 text-center'>
-                    <div className='inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed-dim/10 text-primary-fixed-dim text-xs rounded border border-primary-fixed-dim/20 mb-3 font-code-inline'>
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary-fixed-dim animate-pulse shadow-[0_0_6px_#00dbe9]" />
-                        <span>ARSENAL &bull; SKILL MATRIX</span>
-                    </div>
                     <h2 className='text-center text-3xl font-bold text-on-background'>Tech <span className='text-primary-fixed-dim'>Stack</span></h2>
                     <p className='text-center text-on-surface-variant mt-2 text-sm uppercase font-code-inline'>Technologies and tools I work with</p>
                 </div>
