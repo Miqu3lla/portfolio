@@ -67,9 +67,9 @@ function SplitBlurText({ segments, className = '', delay = 0, staggerSpeed = 0.0
     const letterVariants = {
         hidden: {
             opacity: 0,
-            y: 8,
+            y: 10,
             filter: 'blur(8px)',
-            scale: 0.92,
+            scale: 0.94,
         },
         visible: {
             opacity: 1,
@@ -77,8 +77,8 @@ function SplitBlurText({ segments, className = '', delay = 0, staggerSpeed = 0.0
             filter: 'blur(0px)',
             scale: 1,
             transition: {
-                duration: 0.22,
-                ease: [0.2, 0.65, 0.3, 0.9],
+                duration: 0.32,
+                ease: [0.22, 1, 0.36, 1],
             },
         },
     };
@@ -144,7 +144,7 @@ export default function Landing() {
 
     const headingSegments = [
         { text: "Hi, I'm " },
-        { text: 'Miq', className: 'text-white text-glow-silver' },
+        { text: 'Miq', className: 'text-white text-glow-silver font-black' },
     ];
 
     return (
@@ -161,7 +161,7 @@ export default function Landing() {
                 duration: leaving ? 0.7 : 1.0,
                 ease: [0.16, 1, 0.3, 1],
             }}
-            className="relative min-h-screen w-full overflow-hidden bg-background flex flex-col items-center justify-center px-[var(--spacing-margin-mobile)] md:px-[var(--spacing-margin-desktop)] text-center"
+            className="relative min-h-screen w-full overflow-hidden bg-background font-sans flex flex-col items-center justify-center px-[var(--spacing-margin-mobile)] md:px-[var(--spacing-margin-desktop)] text-center"
         >
             {/* Ambient Background Glows */}
             <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-white/[0.03] blur-3xl rounded-full pointer-events-none" />
@@ -190,53 +190,60 @@ export default function Landing() {
                     duration: leaving ? 0.6 : 0.9,
                     ease: [0.16, 1, 0.3, 1],
                 }}
-                className="relative z-10 flex flex-col items-center gap-5 max-w-2xl py-8"
+                className="relative z-10 flex flex-col items-center gap-6 max-w-2xl py-8"
             >
-                <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-tight tracking-tight">
+                {/* Heading */}
+                <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-white leading-[1.08] tracking-tight font-display">
                     <SplitBlurText
                         segments={headingSegments}
-                        delay={0.15}
-                        staggerSpeed={0.024}
+                        delay={0.25}
+                        staggerSpeed={0.048}
                         reducedMotion={reducedMotion}
                     />
                 </h1>
 
-                <p className="text-lg md:text-xl text-zinc-300 font-code-inline font-medium">
-                    <SplitBlurText
-                        segments="Backend-Focused Full Stack Developer"
-                        delay={0.42}
-                        staggerSpeed={0.016}
-                        reducedMotion={reducedMotion}
-                    />
-                </p>
+                {/* Subtitle Badge */}
+                <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-white/10 bg-white/[0.03] backdrop-blur-md shadow-[0_2px_12px_rgba(0,0,0,0.3)]">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)] shrink-0" />
+                    <span className="font-mono text-xs sm:text-sm text-zinc-300 tracking-wider uppercase font-medium">
+                        <SplitBlurText
+                            segments="Backend-Focused Full Stack Developer"
+                            delay={0.82}
+                            staggerSpeed={0.028}
+                            reducedMotion={reducedMotion}
+                        />
+                    </span>
+                </div>
 
+                {/* Narrative Description */}
                 <Motion.p
                     initial={{ opacity: 0, y: 10, filter: reducedMotion ? 'none' : 'blur(8px)' }}
                     animate={{ opacity: leaving ? 0 : 1, y: leaving ? -6 : 0, filter: 'blur(0px)' }}
                     transition={{
-                        duration: leaving ? 0.4 : 0.6,
-                        delay: leaving ? 0 : 0.88,
+                        duration: leaving ? 0.4 : 0.65,
+                        delay: leaving ? 0 : 1.95,
                         ease: [0.16, 1, 0.3, 1],
                     }}
-                    className="text-base text-zinc-400 max-w-lg leading-relaxed"
+                    className="text-base sm:text-lg text-zinc-400 max-w-lg leading-relaxed font-sans font-normal"
                 >
                     Building reliable, scalable web architectures, clean APIs, and distributed systems.
                 </Motion.p>
 
+                {/* Call-to-action Buttons */}
                 <Motion.div
                     initial={{ opacity: 0, y: 16, filter: reducedMotion ? 'none' : 'blur(8px)' }}
                     animate={{ opacity: leaving ? 0 : 1, y: leaving ? -8 : 0, filter: 'blur(0px)' }}
                     transition={{
                         duration: leaving ? 0.4 : 0.55,
-                        delay: leaving ? 0 : 1.05,
+                        delay: leaving ? 0 : 2.15,
                         ease: [0.16, 1, 0.3, 1],
                     }}
-                    className="flex flex-wrap justify-center items-center gap-4 mt-4"
+                    className="flex flex-wrap justify-center items-center gap-4 mt-2"
                 >
                     <button
                         type="button"
                         onClick={() => enterPortfolio('Home')}
-                        className="group bg-white text-black font-semibold text-sm px-8 py-3.5 rounded hover:bg-zinc-200 transition-all shadow-[0_0_25px_rgba(255,255,255,0.2)] flex items-center gap-2 cursor-pointer active:scale-95"
+                        className="group bg-white text-black font-semibold text-sm px-8 py-3.5 rounded hover:bg-zinc-200 transition-all shadow-[0_0_25px_rgba(255,255,255,0.2)] flex items-center gap-2 cursor-pointer active:scale-95 font-sans"
                     >
                         <span>Enter Portfolio</span>
                         <Icon icon="mdi:arrow-right" className="text-xl transition-transform group-hover:translate-x-1" />
@@ -245,7 +252,7 @@ export default function Landing() {
                     <button
                         type="button"
                         onClick={() => enterPortfolio('Projects')}
-                        className="group bg-zinc-900/80 border border-zinc-700/60 hover:border-white text-zinc-300 hover:text-white font-semibold text-sm px-7 py-3.5 rounded transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                        className="group bg-zinc-900/80 border border-zinc-700/60 hover:border-white text-zinc-300 hover:text-white font-semibold text-sm px-7 py-3.5 rounded transition-all flex items-center gap-2 cursor-pointer active:scale-95 font-sans"
                     >
                         <span>Explore Projects</span>
                         <Icon icon="mdi:view-carousel" className="text-lg text-white" />
@@ -262,7 +269,7 @@ export default function Landing() {
                 }}
                 transition={{
                     duration: leaving ? 0.3 : 0.6,
-                    delay: leaving ? 0 : 1.25,
+                    delay: leaving ? 0 : 2.35,
                 }}
                 type="button"
                 onClick={() => enterPortfolio('Home')}

@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Geist:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 
@@ -57,14 +57,17 @@
   --spacing-gutter: 24px;
   --spacing-container-max: 1200px;
   
-  --font-code-inline: Geist, monospace;
-  --font-headline-md: Inter, sans-serif;
-  --font-headline-xl: Inter, sans-serif;
-  --font-body-md: Inter, sans-serif;
-  --font-label-sm: Geist, monospace;
-  --font-body-lg: Inter, sans-serif;
-  --font-headline-lg: Inter, sans-serif;
-  --font-headline-xl-mobile: Inter, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+  --font-code-inline: 'Geist Mono', monospace;
+  --font-headline-md: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-headline-xl: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-body-md: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-label-sm: 'Geist Mono', monospace;
+  --font-body-lg: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-headline-lg: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-headline-xl-mobile: 'Plus Jakarta Sans', 'Inter', sans-serif;
   
   --animate-float: float 6s ease-in-out infinite;
   --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -81,6 +84,7 @@
 }
 
 body {
+  font-family: var(--font-sans);
   background-color: #000000;
   background-image: radial-gradient(circle at 50% 0%, rgba(39, 39, 42, 0.4), #000000 70%);
   color: var(--color-on-background);
