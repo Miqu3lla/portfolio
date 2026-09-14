@@ -21,7 +21,8 @@ export default function Projects({
                     src={image} 
                     alt={title} 
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100" 
+                    draggable="false"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100 select-none pointer-events-none" 
                 />
             </div>
             <div className="p-6 flex flex-col flex-grow">

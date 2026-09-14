@@ -7,7 +7,20 @@ export default function Project3DCarousel({ projects = [] }) {
     const [isAutoPlay, setIsAutoPlay] = useState(true);
     const [isHovered, setIsHovered] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
-    const touchStartX = useRef(null);
+
+    // Slidable drag state
+    const [isDragging, setIsDragging] = useState(false);
+    const [dragX, setDragX] = useState(0);
+
+    const dragStartX = useRef(0);
+    const dragStartY = useRef(0);
+    const lastDragX = useRef(0);
+    const lastDragTime = useRef(0);
+    const dragVelocity = useRef(0);
+    const isHorizontalDrag = useRef(false);
+    const hasDraggedRef = useRef(false);
+    const pointerIdRef = useRef(null);
+
     const total = projects.length;
 
     // Detect mobile viewport for perspective responsiveness
@@ -30,32 +43,114 @@ export default function Project3DCarousel({ projects = [] }) {
         setActiveIndex((prev) => (prev - 1 + total) % total);
     }, [total]);
 
-    // Auto-rotation timer (pauses when hovered or auto-play disabled)
+    // Auto-rotation timer (pauses when hovered, dragging, or auto-play disabled)
     useEffect(() => {
-        if (!isAutoPlay || isHovered || total <= 1) return;
+        if (!isAutoPlay || isHovered || isDragging || total <= 1) return;
         const interval = setInterval(() => {
             nextSlide();
         }, 4500);
         return () => clearInterval(interval);
-    }, [isAutoPlay, isHovered, nextSlide, total]);
+    }, [isAutoPlay, isHovered, isDragging, nextSlide, total]);
 
-    // Touch swipe handlers
-    const handleTouchStart = (e) => {
-        touchStartX.current = e.touches[0].clientX;
+    // Slidable Pointer Handlers (Mouse & Touch)
+    const handlePointerDown = (e) => {
+        // Only react to primary mouse button or touch
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        dragStartX.current = e.clientX;
+        dragStartY.current = e.clientY;
+        lastDragX.current = e.clientX;
+        lastDragTime.current = performance.now();
+        dragVelocity.current = 0;
+        isHorizontalDrag.current = false;
+        hasDraggedRef.current = false;
+        pointerIdRef.current = e.pointerId;
     };
 
-    const handleTouchEnd = (e) => {
-        if (touchStartX.current === null) return;
-        const touchEndX = e.changedTouches[0].clientX;
-        const diff = touchStartX.current - touchEndX;
-        if (Math.abs(diff) > 45) {
-            if (diff > 0) {
-                nextSlide();
-            } else {
-                prevSlide();
+    const handlePointerMove = (e) => {
+        if (pointerIdRef.current !== e.pointerId) return;
+
+        const deltaX = e.clientX - dragStartX.current;
+        const deltaY = e.clientY - dragStartY.current;
+
+        // Determine if horizontal drag or vertical scroll
+        if (!isHorizontalDrag.current) {
+            const absX = Math.abs(deltaX);
+            const absY = Math.abs(deltaY);
+
+            if (absX > 6 && absX > absY) {
+                isHorizontalDrag.current = true;
+                hasDraggedRef.current = true;
+                setIsDragging(true);
+                try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                    // Safe fallback
+                }
+            } else if (absY > 9) {
+                // User is scrolling vertically, cancel drag tracking
+                pointerIdRef.current = null;
+                return;
             }
         }
-        touchStartX.current = null;
+
+        if (isHorizontalDrag.current) {
+            const now = performance.now();
+            const dt = now - lastDragTime.current;
+            if (dt > 10) {
+                dragVelocity.current = (e.clientX - lastDragX.current) / dt;
+                lastDragX.current = e.clientX;
+                lastDragTime.current = now;
+            }
+            setDragX(deltaX);
+        }
+    };
+
+    const handlePointerEnd = (e) => {
+        if (pointerIdRef.current !== e.pointerId) return;
+
+        if (isHorizontalDrag.current) {
+            const cardDistance = isMobile ? 220 : 320;
+            const progress = -dragX / cardDistance;
+            const vel = dragVelocity.current;
+
+            let step = 0;
+            // Velocity flick threshold or drag distance threshold
+            if (progress > 0.22 || vel < -0.38) {
+                step = Math.max(1, Math.round(progress > 0.22 ? progress : 1));
+            } else if (progress < -0.22 || vel > 0.38) {
+                step = -Math.max(1, Math.round(-progress > 0.22 ? -progress : 1));
+            }
+
+            if (step !== 0) {
+                setActiveIndex((prev) => (((prev + step) % total) + total) % total);
+            }
+
+            // Keep hasDragged true for a tiny window to prevent clicks on release
+            setTimeout(() => {
+                hasDraggedRef.current = false;
+            }, 80);
+        }
+
+        try {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+        } catch {
+            // Safe fallback
+        }
+
+        setIsDragging(false);
+        setDragX(0);
+        isHorizontalDrag.current = false;
+        pointerIdRef.current = null;
+    };
+
+    const handleClickCapture = (e) => {
+        if (hasDraggedRef.current) {
+            e.stopPropagation();
+            e.preventDefault();
+        }
     };
 
     // Keyboard navigation when container focused
@@ -75,6 +170,8 @@ export default function Project3DCarousel({ projects = [] }) {
     if (total === 0) return null;
 
     const activeProject = projects[activeIndex];
+    const cardDistance = isMobile ? 220 : 320;
+    const dragProgress = isDragging ? -dragX / cardDistance : 0;
 
     return (
         <div 
@@ -90,53 +187,74 @@ export default function Project3DCarousel({ projects = [] }) {
             {/* HUD Status Bar */}
             <div className="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 px-4 py-2 mb-6 border-y border-zinc-800/80 bg-zinc-950/60 backdrop-blur-md rounded-lg font-mono text-xs">
                 <div className="flex items-center gap-2">
-                    <span className={`inline-block w-2 h-2 rounded-full ${isAutoPlay && !isHovered ? 'bg-white animate-pulse shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-zinc-700'}`} />
+                    <span className={`inline-block w-2 h-2 rounded-full ${isAutoPlay && !isHovered && !isDragging ? 'bg-white animate-pulse shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-zinc-700'}`} />
                     <span className="text-zinc-400 uppercase tracking-wider">
-                        {isAutoPlay ? (isHovered ? 'STREAM PAUSED (HOVER)' : '3D ROTATION: ACTIVE') : 'ROTATION: MANUAL'}
+                        {isDragging 
+                            ? 'SLIDING 3D ROTATION: ACTIVE' 
+                            : isAutoPlay 
+                            ? (isHovered ? 'STREAM PAUSED (HOVER)' : '3D ROTATION: AUTO') 
+                            : 'ROTATION: MANUAL'}
                     </span>
                 </div>
                 <div className="text-white font-semibold tracking-widest">
                     SYS.PROJ // [ {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')} ]
                 </div>
                 <div className="hidden sm:flex items-center gap-2 text-zinc-500 text-[11px]">
-                    <span>USE ARROWS / DRAG / CLICK CARDS</span>
+                    <Icon icon="mdi:gesture-swipe-horizontal" className="text-sm text-zinc-400" />
+                    <span>SLIDE / DRAG / USE ARROWS</span>
                 </div>
             </div>
 
-            {/* 3D Stage Container */}
+            {/* 3D Stage Container (Slidable) */}
             <div 
-                className="relative w-full h-[580px] sm:h-[600px] flex items-center justify-center overflow-x-clip"
+                className={`relative w-full h-[580px] sm:h-[600px] flex items-center justify-center overflow-x-clip touch-pan-y ${
+                    isDragging ? 'cursor-grabbing' : 'cursor-grab'
+                }`}
                 style={{ perspective: isMobile ? '800px' : '1300px' }}
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerEnd}
+                onPointerCancel={handlePointerEnd}
+                onClickCapture={handleClickCapture}
             >
                 {projects.map((project, index) => {
-                    // Calculate circular relative offset (-floor(total/2) to +floor(total/2))
-                    let offset = (index - activeIndex) % total;
+                    // Calculate continuous circular offset including real-time drag progress
+                    const virtualOffset = index - activeIndex - dragProgress;
+                    let offset = ((virtualOffset % total) + total) % total;
                     if (offset > total / 2) offset -= total;
-                    if (offset < -total / 2) offset += total;
 
-                    const isCenter = offset === 0;
-                    const isVisible = Math.abs(offset) <= 2;
+                    const absOffset = Math.abs(offset);
+                    const isCenter = absOffset < 0.35;
+                    const isVisible = absOffset <= 2.3;
 
                     // Responsive 3D transform metrics
                     const spacing = isMobile ? 68 : 58; // percentage spacing
                     const translateX = offset * spacing;
-                    const translateZ = isCenter ? 0 : -Math.abs(offset) * (isMobile ? 130 : 160);
+                    const translateZ = -absOffset * (isMobile ? 130 : 160);
                     const rotateY = -offset * (isMobile ? 24 : 32);
-                    const scale = isCenter ? 1 : Math.max(0.72, 1 - Math.abs(offset) * 0.14);
-                    const opacity = isCenter ? 1 : Math.abs(offset) === 1 ? (isMobile ? 0.45 : 0.68) : (isMobile ? 0 : 0.25);
-                    const zIndex = 30 - Math.abs(offset) * 10;
-                    const filter = isCenter ? 'none' : `brightness(${Math.max(0.4, 1 - Math.abs(offset) * 0.3)})`;
+                    const scale = Math.max(0.72, 1 - absOffset * 0.14);
+                    const opacity = isCenter 
+                        ? 1 
+                        : Math.max(0, Math.min(1, 1 - absOffset * (isMobile ? 0.48 : 0.32)));
+                    const zIndex = Math.round(30 - absOffset * 10);
+                    const filter = absOffset < 0.25 
+                        ? 'none' 
+                        : `brightness(${Math.max(0.4, 1 - absOffset * 0.3)})`;
 
                     return (
                         <div
                             key={project.title}
                             onClick={() => {
-                                if (!isCenter) setActiveIndex(index);
+                                if (!isCenter && !hasDraggedRef.current) {
+                                    setActiveIndex(index);
+                                }
                             }}
-                            className={`absolute top-0 w-full max-w-[340px] sm:max-w-[400px] md:max-w-[440px] transition-all duration-700 ease-out ${
-                                isCenter ? 'cursor-default pointer-events-auto' : isVisible ? 'cursor-pointer hover:opacity-90' : 'pointer-events-none'
+                            className={`absolute top-0 w-full max-w-[340px] sm:max-w-[400px] md:max-w-[440px] ${
+                                isCenter 
+                                    ? 'pointer-events-auto' 
+                                    : isVisible 
+                                    ? 'hover:opacity-90 pointer-events-auto' 
+                                    : 'pointer-events-none'
                             }`}
                             style={{
                                 transform: `translateX(${translateX}%) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
@@ -144,7 +262,10 @@ export default function Project3DCarousel({ projects = [] }) {
                                 zIndex,
                                 filter,
                                 transformStyle: 'preserve-3d',
-                                transitionTimingFunction: 'cubic-bezier(0.25, 1, 0.5, 1)',
+                                transition: isDragging 
+                                    ? 'none' 
+                                    : 'transform 0.65s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.65s ease-out, filter 0.65s ease-out',
+                                willChange: isDragging ? 'transform, opacity' : 'auto',
                             }}
                             aria-hidden={!isCenter}
                         >
