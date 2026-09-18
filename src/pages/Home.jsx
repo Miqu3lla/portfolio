@@ -119,15 +119,30 @@ const handleViewChange = (mode) => {
             </div>
 
             {/* Running Skill Marquee Ribbon */}
-            <div className="mt-12 overflow-hidden border-y border-zinc-800/80 py-3 bg-zinc-950/40 relative">
-                <div className="flex w-max animate-marquee gap-8 font-mono text-xs text-zinc-400 uppercase tracking-widest select-none">
-                    {techStack.concat(techStack).map((tech, idx) => (
-                        <span key={`${tech.title}-${idx}`} className="flex items-center gap-3">
-                            <span className="text-zinc-600 font-bold">&bull;</span>
-                            <span className="text-zinc-300 font-medium hover:text-white transition-colors">{tech.title}</span>
-                            <span className="text-[10px] text-zinc-500">[{tech.category}]</span>
-                        </span>
-                    ))}
+            <div className="mt-12 overflow-hidden border-y border-zinc-800/80 py-3 bg-zinc-950/40 relative group">
+                {/* Edge fade gradients for polished visual blend */}
+                <div className="absolute inset-y-0 left-0 w-16 md:w-28 bg-gradient-to-r from-black to-transparent z-10 pointer-events-none" />
+                <div className="absolute inset-y-0 right-0 w-16 md:w-28 bg-gradient-to-l from-black to-transparent z-10 pointer-events-none" />
+
+                <div className="flex w-max">
+                    <div className="flex shrink-0 animate-marquee gap-8 pr-8 font-mono text-xs text-zinc-400 uppercase tracking-widest items-center select-none group-hover:[animation-play-state:paused]">
+                        {techStack.concat(techStack).map((tech, idx) => (
+                            <span key={`stack-a-${tech.title}-${idx}`} className="flex items-center gap-3">
+                                <span className="text-zinc-600 font-bold">&bull;</span>
+                                <span className="text-zinc-300 font-medium hover:text-white transition-colors">{tech.title}</span>
+                                <span className="text-[10px] text-zinc-500">[{tech.category}]</span>
+                            </span>
+                        ))}
+                    </div>
+                    <div className="flex shrink-0 animate-marquee gap-8 pr-8 font-mono text-xs text-zinc-400 uppercase tracking-widest items-center select-none group-hover:[animation-play-state:paused]" aria-hidden="true">
+                        {techStack.concat(techStack).map((tech, idx) => (
+                            <span key={`stack-b-${tech.title}-${idx}`} className="flex items-center gap-3">
+                                <span className="text-zinc-600 font-bold">&bull;</span>
+                                <span className="text-zinc-300 font-medium hover:text-white transition-colors">{tech.title}</span>
+                                <span className="text-[10px] text-zinc-500">[{tech.category}]</span>
+                            </span>
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>
