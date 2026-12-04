@@ -30,14 +30,11 @@ export default function StackCard({ title, subtitle, category = '' }) {
             <div className="absolute bottom-2 left-2 w-2 h-2 border-b border-l border-white/0 group-hover:border-white/40 transition-colors duration-300 pointer-events-none" />
             <div className="absolute bottom-2 right-2 w-2 h-2 border-b border-r border-white/0 group-hover:border-white/40 transition-colors duration-300 pointer-events-none" />
 
-            {/* Header: Micro status & Category */}
+            {/* Header: Category */}
             <div className="w-full flex items-center justify-between z-10 font-mono text-[10px] mb-1">
                 <span className="flex items-center gap-1.5 text-zinc-500 group-hover:text-zinc-300 transition-colors">
                     <span className="w-1.5 h-1.5 rounded-full bg-zinc-600 group-hover:bg-white group-hover:shadow-[0_0_8px_rgba(255,255,255,0.8)] transition-all" />
-                    <span className="tracking-wider uppercase">{category || 'MODULE'}</span>
-                </span>
-                <span className="text-[9px] text-zinc-600 opacity-60 group-hover:opacity-100 font-mono">
-                    SYS.OK
+                    <span className="tracking-wider uppercase">{category || 'TECH'}</span>
                 </span>
             </div>
 
