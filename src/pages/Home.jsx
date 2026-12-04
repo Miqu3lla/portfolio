@@ -35,7 +35,7 @@ const handleViewChange = (mode) => {
             <div className='flex-1 flex flex-col gap-6 w-full text-center md:text-left items-center md:items-start'>
                 <div className='inline-flex items-center gap-2 px-3 py-1 bg-white/[0.04] text-zinc-300 text-xs rounded-full border border-white/10 w-max mb-4 font-mono'>
                     <span className='w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)] animate-pulse'></span>
-                    <span>System online // Full Stack Portfolio</span>
+                    <span>Full Stack Developer</span>
                 </div>
                 <h1 className='text-5xl md:text-6xl lg:text-7xl font-bold text-white tracking-tight'>
                     Hi, I'm <br/>
@@ -151,7 +151,7 @@ const handleViewChange = (mode) => {
         <section id='projects' className='py-24 fade-in-up visible'>
             <div className='flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-6'>
                 <div>
-                    <h2 className='text-3xl md:text-4xl font-bold text-white mb-2'>System <span className='text-zinc-400'>Outputs</span></h2>
+                    <h2 className='text-3xl md:text-4xl font-bold text-white mb-2'>Featured <span className='text-zinc-400'>Work</span></h2>
                     <p className='text-zinc-400'>Deployed projects and verified certifications.</p>
                 </div>
                 {/* Tabs */}
@@ -175,7 +175,6 @@ const handleViewChange = (mode) => {
             {title === 'Projects' && (
                 <div className='flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-zinc-800/80'>
                     <div className='flex items-center gap-2 text-xs font-mono text-zinc-500'>
-                        <span className='text-zinc-400'>&gt;</span>
                         <span className='uppercase tracking-wider'>Display Mode:</span>
                         <span className='text-zinc-200 font-medium'>
                             {viewMode === 'rotate' ? '3D Revolving Deck' : 'Card Grid'}
