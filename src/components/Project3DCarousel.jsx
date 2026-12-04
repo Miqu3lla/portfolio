@@ -184,20 +184,20 @@ export default function Project3DCarousel({ projects = [] }) {
             aria-label="Interactive 3D Projects Carousel"
             aria-roledescription="carousel"
         >
-            {/* HUD Status Bar */}
+            {/* Status Bar */}
             <div className="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 px-4 py-2 mb-6 border-y border-zinc-800/80 bg-zinc-950/60 backdrop-blur-md rounded-lg font-mono text-xs">
                 <div className="flex items-center gap-2">
                     <span className={`inline-block w-2 h-2 rounded-full ${isAutoPlay && !isHovered && !isDragging ? 'bg-white animate-pulse shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-zinc-700'}`} />
                     <span className="text-zinc-400 uppercase tracking-wider">
                         {isDragging 
-                            ? 'SLIDING 3D ROTATION: ACTIVE' 
+                            ? 'Scrolling' 
                             : isAutoPlay 
-                            ? (isHovered ? 'STREAM PAUSED (HOVER)' : '3D ROTATION: AUTO') 
-                            : 'ROTATION: MANUAL'}
+                            ? (isHovered ? 'Paused on hover' : 'Auto-rotate') 
+                            : 'Manual'}
                     </span>
                 </div>
-                <div className="text-white font-semibold tracking-widest">
-                    SYS.PROJ // [ {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')} ]
+                <div className="text-white font-semibold tracking-widest uppercase">
+                    Project {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
                 </div>
                 <div className="hidden sm:flex items-center gap-2 text-zinc-500 text-[11px]">
                     <Icon icon="mdi:gesture-swipe-horizontal" className="text-sm text-zinc-400" />
@@ -345,7 +345,6 @@ export default function Project3DCarousel({ projects = [] }) {
 
                 {/* Active Project Meta Preview */}
                 <div className="text-center font-mono text-xs text-zinc-400 flex items-center gap-2">
-                    <span className="text-zinc-500">&gt;</span>
                     <span className="text-white font-medium">{activeProject?.title}</span>
                     <span className="text-zinc-700">|</span>
                     <span className="text-zinc-500">{activeProject?.stack?.slice(0, 3).join(', ')}</span>
